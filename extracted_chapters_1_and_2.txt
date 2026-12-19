@@ -1,0 +1,162 @@
+﻿Design and Implementation of a Gamified Student Handbook Learning Platform with QR-Verified Certification
+Department of Software Engineering, Faculty of Computing, Northwest University, Kano
+CHAPTER ONE: INTRODUCTION
+1.1 Background of the Study
+A student handbook is the main document through which a university tells its students what is expected of them. It sets out academic regulations, examination rules, the code of conduct, and the services available on campus. At Northwest University, Kano, as in most Nigerian universities, new students receive the handbook in printed or PDF form during admission or orientation and are then expected to know and obey its provisions. Disciplinary and academic decisions are later taken on the assumption that every student has read it.
+In practice, a long and static document is a weak way of informing students. Lausa and Algara (2018) observed that students often forget to bring the printed handbook, lose it, or find it boring and not interactive. The institution, for its part, has no dependable way of confirming that an individual student has read and understood the handbook. Misunderstanding of examination, registration and conduct rules therefore remains common, and Student Affairs staff spend considerable time answering questions that the handbook already answers.
+Online learning offers a different model. Platforms such as Coursera and edX divide content into short modules, test understanding through quizzes, track progress and award a certificate on completion (Daniel, 2012). Learning management systems such as Moodle make similar features available to individual institutions (Dougiamas & Taylor, 2003). Gamification, which is the use of game elements such as points, badges and levels in non-game settings (Deterding et al., 2011), has also been widely applied to learning. Reviews of the empirical literature report mostly positive effects on engagement and motivation, although the results depend on the context and on the users involved (Hamari et al., 2014; Antonaci et al., 2019).
+Certification raises a further difficulty. Paper and plain PDF certificates can be copied or altered, and verifying them normally means writing to the issuing office. A Quick Response (QR) code printed on a certificate can instead point to a verification page that reads from the issuer's own database. Oyediran et al. (2021) proposed this approach for a Nigerian university and argued that a certificate whose QR code returns no matching record is immediately suspect. More complex options such as blockchain have also been studied (Grech & Camilleri, 2017; Turkanović et al., 2018), but database-backed QR verification remains simple and affordable for a single institution.
+This project proposes a gamified, mobile-first learning platform that turns the Northwest University handbook into a course. Students log in with their matriculation number and study the handbook module by module. Each module ends with a quiz. A student who scores 70% or more unlocks the next module, and a student who scores below 70% must repeat the module before retaking the quiz. Points and badges reward progress. A progress tracker shows each student how much of the course has been completed. Only when progress reaches 100%, meaning all modules are passed, can the student submit a certificate request. Student Affairs checks the student's completion record and approves the request, and only then can the student download and print a certificate carrying a unique QR code that anyone can scan to confirm its authenticity. The platform also hosts Faculty of Computing past question papers and detailed course curricula and descriptions. The front end is built with React Native and the back end with Django.
+1.2 Problem Statement
+The present arrangement for delivering the student handbook has the following weaknesses. First, the handbook is long and passive, and many students do not read it fully. Second, the university cannot show that a given student has read, understood and been tested on its contents, which weakens its position when rules are disputed. Third, any proof of completion issued on paper or as an unprotected file can be forged, and third parties cannot verify it quickly. Fourth, Faculty of Computing past question papers and detailed course curricula are not held in one organised place, so students depend on informal sharing, which is often incomplete or out of date. Fifth, Student Affairs staff handle enquiries and records manually.
+Existing digital handbooks address only part of this. The mobile e-handbook of Lausa and Algara (2018), for example, converts the handbook into an Android application with a simple quiz, but it neither requires a pass mark nor issues a certificate. There is therefore a need for a system that delivers the handbook interactively, enforces a pass requirement, motivates students through gamification, issues tamper-evident certificates, and centralises key academic resources.
+1.3 Aim and Objectives
+The aim of this project is to design and implement a gamified mobile learning platform that delivers the Northwest University student handbook in modules and issues QR-verifiable certificates, approved by Student Affairs, to students who pass all the required assessments.
+The specific objectives are to:
+Analyse the existing handbook delivery and certification process and specify the requirements of the proposed system.
+Design the architecture, database and user interfaces of the system, using React Native for the front end and Django for the back end.
+Implement the module-based learning features, including quizzes with a 70% pass mark, sequential unlocking, repetition of a module after a failed attempt, points and badges, a progress tracker, and a repository of Faculty of Computing past questions and course descriptions.
+Implement a certificate request and approval workflow in which Student Affairs confirms completion before a certificate with a unique QR code is issued, together with a public verification page.
+Test and evaluate the system for functionality, usability and security.
+1.4 Research Questions
+What are the limitations of the current method of delivering the student handbook and issuing certificates, and what requirements should the new system meet?
+How should the system be designed to support modular delivery of the handbook on mobile devices?
+How can quizzes, a 70% pass rule and gamification elements be implemented to make students engage with every module?
+How can Student Affairs approval and a unique QR code be used to make certificates verifiable and resistant to forgery?
+To what extent does the developed system meet its functional, usability and security requirements?
+1.5 Significance of the Study
+The study benefits several groups. Students receive a handbook that is easier to study, can be used on a phone at their own pace, and ends in a verified certificate, and they gain access to past questions and course information in one place. Student Affairs obtains evidence that each student has been informed and tested, and is relieved of repetitive enquiries and paper-based certificate preparation. The university gains a credible digital process that can be extended to other faculties and to other orientation or policy training. Employers and other offices can confirm a certificate in seconds without contacting the university. Finally, the project adds to the limited body of work on gamified e-learning and QR-based credential verification in Nigerian higher education.
+1.6 Scope and Limitations
+The project covers a mobile application and a web back end for Northwest University, Kano. Its users are students and Student Affairs administrators, who review and approve certificate requests. The handbook content is divided into modules such as the history, vision and mission of the university; academic and examination regulations; code of conduct and discipline; library, ICT and hostel rules; and student support services. The system provides registration and login with a matriculation number, module study, quizzes, scoring, points and badges, a progress tracker, certificate request and approval, QR verification, and a resource library for Faculty of Computing past questions and course curricula.
+The project has the following limitations. It does not integrate with the university's existing student portal or process payments. The past questions and curricula are limited to the Faculty of Computing. Verification depends on a central database and an internet connection and does not use blockchain. The system is tested with a limited number of users, so the findings may not generalise to the whole university.
+1.7 Project Organization
+Chapter One introduces the study. Chapter Two reviews related literature. Chapter Three presents the methodology, including system analysis and design. Chapter Four covers implementation, testing and discussion of results. Chapter Five provides the summary, conclusion and recommendations, followed by the references and appendices.
+CHAPTER TWO: LITERATURE REVIEW
+2.1 Overview
+This chapter reviews literature relevant to the project. It defines the key terms, presents the theories and the conceptual framework that guide the design, reviews related studies and systems on digital handbooks, gamified e-learning and QR-based certificate verification, and identifies the gap that this project addresses.
+2.2 Definition of Terms
+Student handbook: An official document stating a university's regulations, policies, services and expectations for its students.
+E-learning: Learning supported by digital technologies and delivered through the internet (Anderson, 2008).
+Massive Open Online Course (MOOC): An online course open to large numbers of learners, typically organised in short modules with quizzes and a certificate on completion (Daniel, 2012).
+Gamification: The use of game design elements, such as points, badges and levels, in non-game contexts (Deterding et al., 2011).
+Mastery learning: An approach in which learners must reach a defined level of understanding of a unit before moving on to the next (Bloom, 1968).
+QR code: A two-dimensional barcode that stores data, such as a web address, and can be read by a smartphone camera.
+Digital certificate: An electronic or printed document confirming that a person has completed a programme or met a stated requirement.
+Student Affairs: The university unit responsible for student welfare, conduct and non-academic services.
+Past question papers: Examination questions from earlier sessions, used by students for revision.
+2.3 Theoretical and Conceptual Framework
+2.3.1 Self-Determination Theory
+Self-Determination Theory holds that people are motivated when three basic needs are met: autonomy, competence and relatedness (Ryan & Deci, 2000). In the proposed platform, self-paced study supports autonomy, while quizzes, points, badges and visible progress support the feeling of competence. The certificate, issued by the university, and the shared recognition of achievements can support relatedness.
+2.3.2 Flow Theory
+Flow Theory states that people are most engaged when the difficulty of a task matches their skill, with clear goals and immediate feedback (Csikszentmihalyi, 1990). Short modules, instant quiz scores and a clear pass mark of 70% give students a manageable challenge at each step, and repeating a module after a failed attempt lets the student regain the right level before moving on.
+2.3.3 Mastery Learning
+Bloom (1968) argued that most learners can master a body of content if they are given enough time and are required to reach a set standard before moving on. The pass-or-repeat rule of the platform applies this idea directly: a score of 70% or more unlocks the next module, and a lower score sends the student back to the module that was just studied.
+2.3.4 Theory of Gamified Learning
+Landers (2014) proposed that game elements do not improve learning directly. They influence learner behaviour and attitudes, which in turn affect learning outcomes. This explains why the platform ties its points and badges to study activity and quiz success, rather than treating them as decoration.
+2.3.5 Technology Acceptance Model
+Davis (1989) showed that people adopt a technology mainly when they find it useful and easy to use. These two factors guide the interface design and the usability evaluation of the platform.
+2.3.6 Conceptual Framework of the Proposed System
+The proposed system links these ideas in one flow. The input is the handbook content, divided into modules by Student Affairs. The learning process consists of studying a module, taking its quiz, receiving points and badges, and either unlocking the next module (70% or more) or repeating the module (below 70%). A progress tracker records the modules completed, and only when progress reaches 100% can the student request a certificate. Student Affairs reviews the completion record and approves or rejects the request. On approval, the student can download and print a certificate with a unique QR code, which any person can verify against the university's database. The Faculty of Computing resource library sits alongside this flow as a supporting service.
+2.4 Empirical Review
+2.4.1 Digital Student Handbooks
+Several institutions have converted printed handbooks into mobile applications. Lausa and Algara (2018) built an Android handbook for a Philippine college using Apache Cordova, designed to run offline. It included a quiz and a mini-dictionary and was evaluated by 246 respondents against ISO/IEC 25010 quality characteristics, with an overall mean rating of 4.50, interpreted as very good. Nepomuceno et al. (2024), in an undergraduate project at Capiz State University, developed an Android handbook that works without an internet connection and presents curricular offerings, academic affairs, guiding principles and the code of discipline. Both works show that students accept a digital handbook, but in both the application mainly presents the content. Neither requires a pass mark before access to further content, and neither issues a certificate.
+2.4.2 Gamification in Online Learning
+Hamari et al. (2014) reviewed 24 peer-reviewed empirical studies and concluded that gamification generally produces positive effects, although the results depend on the context and on the users. Majuri et al. (2018) catalogued 128 empirical papers on gamification in education and mapped the settings in which it has been applied. Antonaci et al. (2019) reviewed gamification in online learning and in MOOCs and grouped its effects into performance, motivation, engagement, attitude, collaboration and social awareness. They also noted that the field was still young and lacked strong empirical evidence. These reviews support the use of gamification in the platform, but they also suggest that it should be designed carefully and evaluated, which this project does through its testing in Chapter Four.
+2.4.3 Completion in Online Courses
+Online courses often lose learners before the end. Kizilcec et al. (2013) analysed three Coursera courses and identified distinct groups of learners, including those who completed, those who only audited, those who disengaged and those who only sampled the material. Jordan (2014) reported that completion rates across MOOCs were typically low. The handbook course differs because the university can require every fresher to complete it, but the findings show why short modules, visible progress and rewards matter.
+2.4.4 QR-Based Certificate Verification
+Oyediran et al. (2021) designed a certificate verification system at Bells University of Technology, Nigeria, in which a QR code on the certificate is read by a phone scanner and checked against the issuing institution's records, with Advanced Encryption Standard used to protect the embedded data. The authors argue that this makes verification fast and discourages forged certificates. The study concentrates on verification and does not include a learning component that decides who earns the certificate.
+2.4.5 Blockchain-Based Credentials
+Grech and Camilleri (2017) discussed how blockchain could be used in education to record and share credentials, and Turkanović et al. (2018) proposed a blockchain-based platform for recording and sharing higher-education credits. These approaches offer strong protection against tampering, but they require more infrastructure and expertise than a single university project can justify. The present project therefore uses a central database with unique, hard-to-guess certificate identifiers.
+2.5 Research Gap
+The reviewed works address parts of the problem but not the whole. Digital handbook applications present the content but do not enforce learning. Gamified e-learning studies show how to motivate learners but are not built around a university handbook. QR verification studies protect certificates but do not tie them to a learning requirement. No reviewed work combines a handbook delivered in modules, a mandatory pass mark with repetition, gamification, a QR-verified certificate approved by Student Affairs and a faculty resource library in one mobile platform. The table below summarises this comparison as reported in the reviewed works.
+Feature
+Digital handbook apps
+General LMS / MOOC platforms
+QR certificate systems
+Proposed system
+Handbook content in modules
+Content only
+Not specific to handbooks
+No
+Yes
+Quiz after each module
+Partial (simple quiz)
+Yes
+No
+Yes
+Pass mark required to proceed
+No
+Possible by configuration
+No
+Yes (70%)
+Gamification (points, badges)
+Not reported
+Possible through plugins
+No
+Yes
+QR-verified certificate
+No
+Not by default
+Yes
+Yes
+Past questions and curricula library
+No
+No
+No
+Yes
+2.6 Summary of Reviewed Works
+Author(s) and year
+Focus
+Main finding
+Limitation for this project
+Lausa & Algara (2018)
+Mobile e-handbook
+Rated very good (mean 4.50) by 246 respondents
+No pass rule, gamification or certificate
+Nepomuceno et al. (2024)
+Offline Android handbook
+Handbook content available without internet
+Presents content only
+Hamari et al. (2014)
+Gamification review
+Generally positive effects, depending on context and users
+Not specific to handbooks
+Antonaci et al. (2019)
+Gamification in online learning
+Effects on motivation, engagement and performance; evidence still limited
+Not specific to handbooks
+Kizilcec et al. (2013)
+Learner types in MOOCs
+Learners engage in different ways; many do not finish
+Open courses, not mandatory orientation
+Oyediran et al. (2021)
+QR certificate verification
+QR code and encryption make verification fast
+No learning or assessment component
+Grech & Camilleri (2017); Turkanović et al. (2018)
+Blockchain credentials
+Strong tamper resistance
+High infrastructure and expertise demands
+2.7 Summary
+The literature shows that digital handbooks are accepted by students, that gamification can improve engagement when carefully designed, that online courses lose many learners unless they are well structured, and that QR codes provide a practical way to verify certificates. It also shows that these ideas have been studied separately. This project joins them in a single platform for Northwest University, Kano, and the next chapter explains how the platform is analysed and designed.
+REFERENCES
+Anderson, T. (2008). The theory and practice of online learning (2nd ed.). AU Press.
+Antonaci, A., Klemke, R., & Specht, M. (2019). The effects of gamification in online learning environments: A systematic literature review. Informatics, 6(3), 32. https://doi.org/10.3390/informatics6030032
+Bloom, B. S. (1968). Learning for mastery. Evaluation Comment, 1(2), 1–12.
+Csikszentmihalyi, M. (1990). Flow: The psychology of optimal experience. Harper & Row.
+Daniel, J. (2012). Making sense of MOOCs: Musings in a maze of myth, paradox and possibility. Journal of Interactive Media in Education, 2012(3), Article 18. https://doi.org/10.5334/2012-18
+Davis, F. D. (1989). Perceived usefulness, perceived ease of use, and user acceptance of information technology. MIS Quarterly, 13(3), 319–340.
+Deterding, S., Dixon, D., Khaled, R., & Nacke, L. (2011). From game design elements to gamefulness: Defining "gamification". In Proceedings of the 15th International Academic MindTrek Conference (pp. 9–15). ACM.
+Dougiamas, M., & Taylor, P. C. (2003). Moodle: Using learning communities to create an open source course management system. In Proceedings of EDMEDIA 2003. AACE.
+Grech, A., & Camilleri, A. F. (2017). Blockchain in education. Publications Office of the European Union.
+Hamari, J., Koivisto, J., & Sarsa, H. (2014). Does gamification work? A literature review of empirical studies on gamification. In Proceedings of the 47th Hawaii International Conference on System Sciences (pp. 3025–3034). IEEE.
+Jordan, K. (2014). Initial trends in enrolment and completion of massive open online courses. International Review of Research in Open and Distributed Learning, 15(1), 133–160.
+Kizilcec, R. F., Piech, C., & Schneider, E. (2013). Deconstructing disengagement: Analyzing learner subpopulations in massive open online courses. In Proceedings of the Third International Conference on Learning Analytics and Knowledge (pp. 170–179). ACM.
+Landers, R. N. (2014). Developing a theory of gamified learning: Linking serious games and gamification of learning. Simulation & Gaming, 45(6), 752–768.
+Lausa, S. M., & Algara, R. O. (2018). Mobile-based student e-handbook. Asia Pacific Journal of Multidisciplinary Research, 6(4), 84–89.
+Majuri, J., Koivisto, J., & Hamari, J. (2018). Gamification of education and learning: A review of empirical literature. In Proceedings of the 2nd International GamiFIN Conference (pp. 11–19). CEUR Workshop Proceedings, Vol. 2186.
+Nepomuceno, A. B., Ore, F. R. C., Casero, H. D., & Olano, S. D. (2024). Android-based student handbook of Capiz State University [Undergraduate thesis, Capiz State University Mambusao Satellite College].
+Oyediran, M. O., Elegbede, A. W., Olusanya, O. O., Awokola, J. A. P., & Sodipo, Q. B. (2021). Design and implementation of a certificate verification system using quick response (QR) code. LAUTECH Journal of Computing and Informatics, 2(1), 35–40.
+Ryan, R. M., & Deci, E. L. (2000). Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. American Psychologist, 55(1), 68–78.
+Turkanović, M., Hölbl, M., Košič, K., Heričko, M., & Kamišalić, A. (2018). EduCTX: A blockchain-based higher education credit platform. IEEE Access, 6, 5112–5127.

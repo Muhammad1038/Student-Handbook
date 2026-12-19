@@ -1,0 +1,40 @@
+# Python & Django
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+media/certificates/*.pdf
+media/certificates/qr_codes/
+
+# Environment variables & local secrets
+.env
+backend/.env
+client/.env
+
+# Node & React Native / Expo
+node_modules/
+.expo/
+.expo-shared/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dist/
+web-build/
+
+# Operating System & IDE Files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Windows temp lock files
+~$*.docx

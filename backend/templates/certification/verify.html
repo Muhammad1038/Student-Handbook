@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HandbookNUK • Certificate Verification</title>
+  <style>
+    :root {
+      --primary: #00503A;
+      --primary-light: #E6F4EA;
+      --secondary: #D97706;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .crest {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .uni {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .search-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .search-form input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      font-family: monospace;
+      outline: none;
+    }
+    .search-form input:focus {
+      border-color: var(--primary);
+    }
+    .search-form button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      margin-bottom: 14px;
+    }
+    .badge-valid {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .badge-invalid {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+    .result-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      background: #FAFCFF;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .row:last-child { border-bottom: none; }
+    .label { color: var(--muted); font-weight: 600; }
+    .value { font-weight: 700; text-align: right; word-break: break-word; }
+    .mono { font-family: monospace; font-size: 11px; }
+    .msg {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="crest">NUK</div>
+      <div class="uni">Northwest University, Kano</div>
+      <div class="sub">Student Affairs Division • Handbook Certificate Verification</div>
+    </header>
+
+    <form class="search-form" method="get" action="/verify/">
+      <input
+        type="text"
+        name="uuid"
+        value="{{ query_uuid|default:'' }}"
+        placeholder="Enter Certificate UUID..."
+        required
+      >
+      <button type="submit">Verify</button>
+    </form>
+
+    {% if status_label == 'GENUINE' %}
+      <div class="result-box">
+        <span class="badge badge-valid">✓ GENUINE CERTIFICATE</span>
+        <div class="row">
+          <span class="label">Student Name</span>
+          <span class="value">{{ student_name }}</span>
+        </div>
+        <div class="row">
+          <span class="label">Matric Number</span>
+          <span class="value">{{ identifier }}</span>
+        </div>
+        <div class="row">
+          <span class="label">Department</span>
+          <span class="value">{{ department }}</span>
+        </div>
+        <div class="row">
+          <span class="label">Date Issued</span>
+          <span class="value">{{ issue_date }}</span>
+        </div>
+        <div class="row">
+          <span class="label">Signatory</span>
+          <span class="value">{{ signatory }}</span>
+        </div>
+        <div class="row">
+          <span class="label">Reference UUID</span>
+          <span class="value mono">{{ reference_uuid }}</span>
+        </div>
+      </div>
+    {% elif status_label == 'NOT_FOUND' %}
+      <div class="result-box">
+        <span class="badge badge-invalid">✕ NOT FOUND</span>
+        <p class="msg">
+          No genuine certificate matching reference <strong>{{ query_uuid }}</strong> exists in the Northwest University registry.
+        </p>
+      </div>
+    {% elif status_label == 'INVALID_FORMAT' %}
+      <div class="result-box">
+        <span class="badge badge-invalid">✕ INVALID FORMAT</span>
+        <p class="msg">
+          The provided certificate identifier (<strong>{{ query_uuid }}</strong>) is not a valid UUID reference.
+        </p>
+      </div>
+    {% else %}
+      <div class="result-box">
+        <p class="msg">
+          Scan the QR code on an official Northwest University Handbook Mastery certificate or paste its UUID reference above to verify authenticity.
+        </p>
+      </div>
+    {% endif %}
+
+    <footer class="footer">
+      Northwest University, Kano • Central Academic Verification Registry
+    </footer>
+  </main>
+</body>
+</html>
