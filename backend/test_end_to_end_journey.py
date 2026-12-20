@@ -167,9 +167,10 @@ res = client.post(f'/api/v1/handbook/modules/{quiz3.module.id}/quiz/submit/', {"
 assert res.status_code == 200
 assert res.data['passed'] == True
 
-# STEP 9: Pass Modules 4 & 5 to reach 100% Handbook Completion
-print("\n[Step 9] Completing remaining Modules 4 and 5...")
-for order in [4, 5]:
+# STEP 9: Pass Modules 4..15 to reach 100% Handbook Completion
+total_modules = Module.objects.filter(is_published=True).count()
+print(f"\n[Step 9] Completing remaining Modules 4 to {total_modules}...")
+for order in range(4, total_modules + 1):
     quiz = Quiz.objects.get(module__order=order)
     ans = [{"question_id": q.id, "selected_option_id": q.options.filter(is_correct=True).first().id} for q in quiz.questions.all()]
     r = client.post(f'/api/v1/handbook/modules/{quiz.module.id}/quiz/submit/', {"answers": ans}, format='json')
@@ -179,7 +180,7 @@ for order in [4, 5]:
 res = client.get('/api/v1/handbook/progress/')
 assert res.status_code == 200
 assert res.data['is_fully_completed'] == True, "Handbook should be 100% completed!"
-print(f"  -> Overall Progress: {res.data['overall_progress_percent']}% (5/5 Modules Passed)")
+print(f"  -> Overall Progress: {res.data['overall_progress_percent']}% ({res.data['completed_modules']}/{res.data['total_modules']} Modules Passed)")
 
 # Verify Badges earned
 badge_res = client.get('/api/v1/gamification/badges/')
