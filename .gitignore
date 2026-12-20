@@ -10,8 +10,7 @@ ENV/
 *.sqlite3-journal
 *.sqlite3-wal
 *.sqlite3-shm
-media/certificates/*.pdf
-media/certificates/qr_codes/
+backend/media/certificates/
 
 # Environment variables & local secrets
 .env
