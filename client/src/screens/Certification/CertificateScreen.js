@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl,
-  ActivityIndicator, Alert, Linking, Image
+  ActivityIndicator, Alert, Linking, Image, Platform, Modal, Pressable
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
-import api from '../../api/client';
+import api, { DEFAULT_API_URL, TOKEN_KEY } from '../../api/client';
 import { TactileButton } from '../../components/TactileButton';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -17,6 +20,11 @@ export const CertificateScreen = ({ navigation }) => {
   const [progressSummary, setProgressSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requesting, setRequesting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadedUri, setDownloadedUri] = useState(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyModalVisible, setVerifyModalVisible] = useState(false);
+  const [verifyResult, setVerifyResult] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -67,12 +75,76 @@ export const CertificateScreen = ({ navigation }) => {
     }
   };
 
-  const handleDownloadPdf = () => {
-    const pdfUrl = certStatus?.certificate?.certificate_pdf_url;
-    if (pdfUrl) {
-      Linking.openURL(pdfUrl).catch(() => {
-        Alert.alert('Error', 'Unable to open certificate PDF.');
+  const handleDownloadPdf = async () => {
+    const cert = certStatus?.certificate;
+    if (!cert) return;
+
+    const safeId = (studentProfile?.identifier || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const filename = `HandbookNUK_Certificate_${safeId}.pdf`;
+
+    try {
+      setDownloading(true);
+
+      if (Platform.OS === 'web') {
+        const res = await api.get('/certification/download/', { responseType: 'blob' });
+        const blobUrl = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.setAttribute('download', filename);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(blobUrl);
+        Alert.alert('Downloaded', `${filename} downloaded successfully.`);
+        return;
+      }
+
+      const token = await AsyncStorage.getItem(TOKEN_KEY);
+      const downloadUrl = `${DEFAULT_API_URL}/certification/download/`;
+      const localUri = `${FileSystem.documentDirectory}${filename}`;
+
+      const result = await FileSystem.downloadAsync(downloadUrl, localUri, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
+
+      if (result.status !== 200) {
+        throw new Error(`Server returned status ${result.status}`);
+      }
+
+      setDownloadedUri(result.uri);
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(result.uri, {
+          mimeType: 'application/pdf',
+          UTI: 'com.adobe.pdf',
+          dialogTitle: 'Save or Open Your Official Certificate',
+        });
+      } else {
+        Alert.alert('Certificate Saved', `Certificate saved in-app at:\n${result.uri}`);
+      }
+    } catch (err) {
+      const msg = err.response?.data?.detail || err.message || 'Unable to download certificate PDF.';
+      Alert.alert('Download Failed', msg);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleVerifyInApp = async () => {
+    const refUuid = certStatus?.certificate?.reference_uuid;
+    if (!refUuid) return;
+
+    try {
+      setVerifying(true);
+      const res = await api.get(`/certification/verify/${refUuid}/`);
+      setVerifyResult(res.data);
+      setVerifyModalVisible(true);
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Unable to verify certificate right now.';
+      Alert.alert('Verification Error', msg);
+    } finally {
+      setVerifying(false);
     }
   };
 
@@ -136,7 +208,7 @@ export const CertificateScreen = ({ navigation }) => {
 
             {/* Seal & QR Footer */}
             <View style={styles.certFooter}>
-              <View style={styles.qrBox}>
+              <Pressable onPress={handleVerifyInApp} style={styles.qrBox}>
                 {qrCodeUrl ? (
                   <View style={styles.qrImageFrame}>
                     <Image
@@ -148,8 +220,8 @@ export const CertificateScreen = ({ navigation }) => {
                 ) : (
                   <Ionicons name="qr-code-outline" size={54} color={theme.textPrimary} />
                 )}
-                <Text style={[styles.qrLabel, { color: theme.primary }]}>SCAN TO VERIFY</Text>
-              </View>
+                <Text style={[styles.qrLabel, { color: theme.primary }]}>TAP OR SCAN TO VERIFY</Text>
+              </Pressable>
 
               <View style={styles.sealBox}>
                 <Text style={styles.sealStampText}>★ OFFICIAL SEAL ★</Text>
@@ -202,11 +274,26 @@ export const CertificateScreen = ({ navigation }) => {
 
         {/* Action Controls */}
         {isApproved && (
-          <TactileButton
-            title="Download Official Certificate (PDF) 📥"
-            onPress={handleDownloadPdf}
-            style={{ marginTop: 16 }}
-          />
+          <>
+            <TactileButton
+              title={downloading ? 'Downloading PDF...' : 'Download Official Certificate (PDF) 📥'}
+              onPress={handleDownloadPdf}
+              disabled={downloading}
+              style={{ marginTop: 16 }}
+            />
+            <TactileButton
+              title={verifying ? 'Verifying...' : 'Verify Certificate Authenticity'}
+              variant="secondary"
+              onPress={handleVerifyInApp}
+              disabled={verifying}
+              style={{ marginTop: 10 }}
+            />
+            {!!downloadedUri && (
+              <Text style={[styles.savedNote, { color: theme.primary }]}>
+                ✓ Saved in-app and ready to share/save to Files.
+              </Text>
+            )}
+          </>
         )}
 
         {!isApproved && !isPending && isCompleted && (
@@ -227,6 +314,62 @@ export const CertificateScreen = ({ navigation }) => {
           />
         )}
       </ScrollView>
+
+      {/* In-App Verification Modal */}
+      <Modal
+        visible={verifyModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setVerifyModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <View style={[styles.verifyBadge, { backgroundColor: isDark ? '#064E3B' : '#DCFCE7' }]}>
+              <Ionicons name="shield-checkmark" size={18} color={isDark ? '#83D7B4' : '#15803D'} />
+              <Text style={[styles.verifyBadgeText, { color: isDark ? '#83D7B4' : '#15803D' }]}>
+                GENUINE CERTIFICATE
+              </Text>
+            </View>
+
+            <View style={styles.verifyRow}>
+              <Text style={[styles.verifyLabel, { color: theme.textMuted }]}>Student</Text>
+              <Text style={[styles.verifyVal, { color: theme.textPrimary }]}>{verifyResult?.student_name}</Text>
+            </View>
+            <View style={styles.verifyRow}>
+              <Text style={[styles.verifyLabel, { color: theme.textMuted }]}>Matric No</Text>
+              <Text style={[styles.verifyVal, { color: theme.textPrimary }]}>{verifyResult?.identifier}</Text>
+            </View>
+            <View style={styles.verifyRow}>
+              <Text style={[styles.verifyLabel, { color: theme.textMuted }]}>Department</Text>
+              <Text style={[styles.verifyVal, { color: theme.textPrimary }]}>{verifyResult?.department}</Text>
+            </View>
+            <View style={styles.verifyRow}>
+              <Text style={[styles.verifyLabel, { color: theme.textMuted }]}>Issued On</Text>
+              <Text style={[styles.verifyVal, { color: theme.textPrimary }]}>{verifyResult?.issue_date}</Text>
+            </View>
+            <View style={styles.verifyRow}>
+              <Text style={[styles.verifyLabel, { color: theme.textMuted }]}>Signatory</Text>
+              <Text style={[styles.verifyVal, { color: theme.textPrimary }]}>{verifyResult?.signatory}</Text>
+            </View>
+
+            {!!certStatus?.certificate?.verify_url && (
+              <TactileButton
+                title="Open Web Verification Page"
+                variant="secondary"
+                onPress={() => Linking.openURL(certStatus.certificate.verify_url).catch(() => {})}
+                style={{ marginTop: 14, width: '100%' }}
+              />
+            )}
+
+            <TactileButton
+              title="Close"
+              variant="ghost"
+              onPress={() => setVerifyModalVisible(false)}
+              style={{ marginTop: 8, width: '100%' }}
+            />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -411,6 +554,55 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     lineHeight: 15,
+  },
+  savedNote: {
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 10,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: '#00000080',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1.5,
+  },
+  verifyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    marginBottom: 14,
+  },
+  verifyBadgeText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  verifyRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#00000010',
+    gap: 12,
+  },
+  verifyLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  verifyVal: {
+    fontSize: 12,
+    fontWeight: '700',
+    flex: 1,
+    textAlign: 'right',
   },
 });
 

@@ -2,6 +2,7 @@ import os
 import uuid
 from django.utils import timezone
 from django.conf import settings
+from django.http import FileResponse, Http404
 from django.shortcuts import render, redirect
 from django.views import View
 from rest_framework import generics, permissions, status
@@ -12,7 +13,7 @@ from .serializers import (
     CertificateRequestSerializer, IssuedCertificateSerializer,
     PublicVerificationSerializer
 )
-from .services import generate_qr_code_image, generate_certificate_pdf
+from .services import generate_qr_code_image, generate_certificate_pdf, get_verify_base_url
 from handbook.models import Module, StudentProgress
 from accounts.models import StudentProfile
 
@@ -112,7 +113,7 @@ class AdminApproveCertificateView(APIView):
         ref_uuid = uuid.uuid4()
 
         # 1. Generate QR Code Image
-        qr_buffer = generate_qr_code_image(ref_uuid)
+        qr_buffer = generate_qr_code_image(ref_uuid, base_url=get_verify_base_url(request))
         qr_filename = f"qr_{ref_uuid}.png"
         qr_dir = os.path.join(settings.MEDIA_ROOT, 'certificates', 'qr_codes')
         os.makedirs(qr_dir, exist_ok=True)
@@ -183,6 +184,27 @@ class PublicCertificateVerifyView(APIView):
             'issue_date': issued.issued_at,
             'verification_source': 'Northwest University, Kano Central Academic Registry'
         }, status=status.HTTP_200_OK)
+
+
+class CertificateDownloadView(APIView):
+    """
+    Streams the authenticated student's approved certificate PDF with attachment headers.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        student = getattr(request.user, 'student_profile', None)
+        if not student:
+            return Response({'error': 'Student profile required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        issued = IssuedCertificate.objects.filter(student=student).order_by('-issued_at').first()
+        if not issued or not issued.certificate_pdf or not os.path.exists(issued.certificate_pdf.path):
+            raise Http404("Approved certificate PDF not found.")
+
+        filename = f"HandbookNUK_Certificate_{student.identifier}.pdf"
+        response = FileResponse(open(issued.certificate_pdf.path, 'rb'), content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        return response
 
 
 class PublicVerificationPageView(View):

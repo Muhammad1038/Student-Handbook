@@ -8,12 +8,23 @@ from reportlab.lib.pagesizes import letter, landscape
 from reportlab.lib import colors
 from reportlab.pdfgen import canvas
 
-def generate_qr_code_image(reference_uuid):
+def get_verify_base_url(request=None):
+    configured = getattr(settings, 'PUBLIC_VERIFY_BASE_URL', '').rstrip('/')
+    if configured and configured != 'https://handbook.nuk.edu.ng':
+        return configured
+    if request is not None:
+        req_base = request.build_absolute_uri('/').rstrip('/')
+        if req_base and 'testserver' not in req_base:
+            return req_base
+    return configured or 'http://127.0.0.1:8000'
+
+
+def generate_qr_code_image(reference_uuid, base_url=None):
     """
     Generates a PNG QR code encoding the canonical public verification URL.
     """
-    base_url = getattr(settings, 'PUBLIC_VERIFY_BASE_URL', 'https://handbook.nuk.edu.ng').rstrip('/')
-    verification_url = f"{base_url}/verify/{reference_uuid}/"
+    resolved_base = (base_url or get_verify_base_url()).rstrip('/')
+    verification_url = f"{resolved_base}/verify/{reference_uuid}/"
     qr = qrcode.QRCode(
         version=1,
         error_correction=qrcode.constants.ERROR_CORRECT_H,

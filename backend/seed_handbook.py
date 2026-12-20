@@ -60,6 +60,115 @@ BADGES_DATA = [
 ]
 
 
+QUESTION_EXPLANATIONS = {
+    # Module 1
+    (1, 1): 'Northwest University, Kano (Yusuf Maitama Sule University, Kano) was established in 2012 as an IT-driven University owned by the Kano State Government.',
+    (1, 2): 'The City Campus is located at Gidan Ado Bayero, Kofar Nassarawa, Kano, while the Permanent Site is along Kabuga–Kofar Ruwa Road.',
+    (1, 3): 'On the University Crest, Loaded Camels signify entrepreneurship, whereas the Open Book represents scholarship and the Red Cap signifies hard work.',
+    (1, 4): 'The official colours of the University as specified in Part I of the handbook are Green and Brown.',
+    (1, 5): 'The official motto of the University is "Knowledge for Self-Reliance and Development".',
+    (1, 6): 'On the University Crest, The Red Cap signifies hard work.',
+    # Module 2
+    (2, 1): 'The Governing Council is the supreme governing body with powers of general control and superintendence over policy, finances, and property.',
+    (2, 2): 'The Vice-Chancellor serves as the Chairman of the University Senate, which manages all academic affairs.',
+    (2, 3): 'Under the Registry Department, the Academic Division is responsible for student admissions and graduations.',
+    (2, 4): 'The Registrar is the principal administrative officer responsible for the day-to-day administrative running of the University.',
+    (2, 5): 'The Student Affairs Division administers non-academic student welfare, halls of residence, discipline, clubs, and NYSC mobilization.',
+    (2, 6): 'The Chancellor chairs the Convocation, which serves as the forum for interaction between the University and its alumni.',
+    # Module 3
+    (3, 1): 'Returning students must complete registration within two (2) weeks of commencement; registering after two weeks attracts a late registration fee.',
+    (3, 2): 'A returning student who fails to register within four (4) weeks is barred and deemed to have withdrawn unless Senate approves suspension of studies.',
+    (3, 3): 'An applicant becomes a bona fide student only after taking the Matriculation Oath, signing the Matriculation Register, and receiving a Matriculation Number.',
+    (3, 4): 'Handbook Section 2.7 states that no registration is allowed for any student after Matriculation Day.',
+    (3, 5): 'To replace a lost ID Card, a student must write officially to the Registrar through the Dean, Student Affairs, and pay the replacement dues at the Bursary.',
+    (3, 6): 'Expelled or withdrawn students are required to surrender their Student Identity Card to the Student Affairs Officer.',
+    # Module 4
+    (4, 1): 'A registered undergraduate student is permitted to borrow a regular library book for a period of one (1) week.',
+    (4, 2): 'Library users must not attempt to re-shelf books; once taken off the shelves, consulted books must be left on the reading tables.',
+    (4, 3): 'Reserve Unit materials borrowed overnight must be returned by 8:00 am the next day.',
+    (4, 4): 'Loaning a clinic/ID card to another person results in confiscation of the card and an appropriate fine before release.',
+    (4, 5): 'Catering services on campus are rendered by private caterers on a pay-as-you-eat basis.',
+    (4, 6): 'Students who fail to return borrowed University sports equipment on time must pay the full cost of replacing the equipment.',
+    # Module 5
+    (5, 1): 'Each semester lasts 18 weeks: 1 week for registration, 15 weeks for lectures, and 2 weeks for examinations.',
+    (5, 2): 'Students in the Faculty of Computing are expected to pass a minimum of 10 credit units of General Studies (GST) courses.',
+    (5, 3): 'Computing students complete 12 weeks of SIWES in 200-level and 12 weeks in 300-level long vacations, totalling 24 weeks.',
+    (5, 4): 'The Add/Drop process (including returning endorsed forms) must be completed within three (3) weeks of the commencement of lectures.',
+    (5, 5): 'A student can neither add nor drop a course once more than 20% of the course has been covered.',
+    (5, 6): 'For a 4-year UTME degree programme, the permitted duration is a minimum of 8 semesters and a maximum of 12 semesters.',
+    # Module 6
+    (6, 1): 'A student must have at least a 75% attendance record to be eligible to sit for an examination in a course.',
+    (6, 2): 'A student cannot earn credit in an unregistered course; if they sit for its exam, the result is cancelled.',
+    (6, 3): 'Where it is established that a student falsified their entry qualification, the student shall be expelled from the University.',
+    (6, 4): 'If a student falls ill during or up to 3 days before an examination, they must obtain a sick-leave certificate within 24 hours.',
+    (6, 5): 'If a student chooses to sit for an examination during authorized sick leave, no subsequent appeal for failure will be entertained.',
+    (6, 6): 'Official semester examination results may only be released after formal approval by the University Senate.',
+    # Module 7
+    (7, 1): 'A student whose CGPA falls below 1.50 at the end of any session is placed on Academic Probation for one session.',
+    (7, 2): 'Failure to attain a CGPA of at least 1.50 after a one-session probation period leads to recommended Withdrawal from the University.',
+    (7, 3): 'Withdrawn students may reapply fresh via JAMB, but cannot transfer or claim any credits earned in the previous programme.',
+    (7, 4): 'Failure to attend classes for more than 30 consecutive days without approved medical or other grounds is a ground for withdrawal.',
+    (7, 5): 'A Last Chance student needing only one course to graduate qualifies for a Concessional Pass (CP) if they scored between 30% and 44%.',
+    (7, 6): 'Senate-approved degree certificates carry the Common Seal of the University and are signed by the Vice-Chancellor and the Registrar.',
+    # Module 8
+    (8, 1): 'A staff member who reports a case of examination malpractice is barred from sitting on the Faculty or Senate Committee considering that case.',
+    (8, 2): 'Impersonation and using unauthorized materials/phones during examinations fall under offences punishable by expulsion.',
+    (8, 3): 'Copying from a colleague without their knowledge ("graffing") attracts cancellation of the examination paper.',
+    (8, 4): 'Refusing to submit oneself for search by an invigilator of the same sex attracts rustication for one semester.',
+    (8, 5): 'Submitting a final year project written by someone else attracts expulsion from the University and an "F" grade in the project.',
+    (8, 6): 'Students sanctioned by Senate for academic misconduct may appeal directly to Senate (reviewed by the Senate Appeal Committee on Academic Misconduct).',
+    # Module 9
+    (9, 1): 'Minor disciplinary cases are handled by the Dean of Student Affairs and Hall Masters before escalation to the SDC.',
+    (9, 2): 'The date, time, and venue for an SDC appearance must be communicated to the student at least one (1) week in advance.',
+    (9, 3): 'The Students\' Disciplinary Committee (SDC) must submit its recommendations to the Vice-Chancellor within two (2) weeks of sitting.',
+    (9, 4): 'Sanctioned students have the right to appeal against an SDC/VC decision to the University Governing Council within two (2) weeks.',
+    (9, 5): 'A Restitution Fee is payment made by a student for any lost, damaged, or defaced University or personal property.',
+    (9, 6): 'Individual student problems concerning Halls of Residence must be referred to the Hall Authorities in the first instance.',
+    # Module 10
+    (10, 1): 'Cultism/secret society activities are strictly forbidden and attract immediate expulsion from the University.',
+    (10, 2): 'Peaceful demonstrations require written notice to reach the Registrar at least 24 hours before the demonstration begins.',
+    (10, 3): 'Demonstrations are strictly prohibited in Staff Residential Areas and when directed against individual members of the University community.',
+    (10, 4): 'Any student found guilty of Gross Misconduct (such as firearms possession or forging an ID card) shall be expelled.',
+    (10, 5): 'Major Misconduct (such as sexual harassment or defacing library books) attracts 2-year rustication (plus result cancellation if exam-related).',
+    (10, 6): 'Pasting posters, making inscriptions, or driving nails into walls results in eviction from the Hall of Residence plus a repainting surcharge.',
+    # Module 11
+    (11, 1): 'While the Student Affairs Secretary/Accommodation Officer handles hostel allocation, the Hall Administrator effects specific room allocation.',
+    (11, 2): 'Each resident student must submit two (2) recent passport photographs to the Hall Administrator upon registration.',
+    (11, 3): 'Room or hall transfers during a session are permitted only in isolated cases, such as on medical grounds.',
+    (11, 4): 'Squatting is prohibited; the right to occupy an allocated room is strictly non-transferable.',
+    (11, 5): 'A student who voluntarily withdraws from the Hall or University mid-semester is not entitled to any rent refund.',
+    (11, 6): 'Allocated students are permitted to move into their rooms a day before the beginning of each semester.',
+    # Module 12
+    (12, 1): 'Any electrical equipment owned by a student must be registered with the Hall Administrator within three (3) days of acquisition.',
+    (12, 2): 'Cooking inside hostel rooms or corridors is strictly prohibited; violators lose their bed space.',
+    (12, 3): 'Female students may receive visitors at the hostels between 9:00 am and 6:00 pm (male hostels disallow visitors after 9:00 pm).',
+    (12, 4): 'Entering an opposite-sex hostel room attracts loss of bed space and rustication on a first offence (and withdrawal on a second offence).',
+    (12, 5): 'No student may roam about on campus after 12:00 midnight unless on academic purpose inside a classroom or lecture theatre.',
+    (12, 6): 'Students who fail to vacate rooms and surrender keys at session end lose bed space for two semesters.',
+    # Module 13
+    (13, 1): 'A dress is decent if and only if it covers the body from shoulders to below the knees, is not transparent, and is not tight.',
+    (13, 2): 'Dark glasses and goggles are prohibited in lecture rooms and hostels; only medically recommended glasses are allowed.',
+    (13, 3): 'Tattered jeans and jeans with holes are explicitly prohibited under the University Dress Code.',
+    (13, 4): 'Students must not wear attire that makes it impossible to wear laboratory coats or participate actively in practicals.',
+    (13, 5): 'Officials are empowered to refuse service and send dress code violators out of lecture rooms, exam halls, laboratories, or workshops.',
+    (13, 6): 'Persistent dress code violators may be presented to the Students\' Disciplinary Committee (SDC) for appropriate punishment.',
+    # Module 14
+    (14, 1): 'A student with a CGPA less than 3.0 cannot lead or contest office in any union, club, or association.',
+    (14, 2): 'Driving of Students\' Union vehicles by any student is strictly prohibited.',
+    (14, 3): 'Permission from the Dean of Student Affairs must be sought at least two (2) days before using a Union vehicle outside Kano.',
+    (14, 4): 'Clearance must be sought from the Dean, Student Affairs before soliciting donations within or outside the University.',
+    (14, 5): 'After manuscript vetting, 7 copies of a student publication must be deposited with the Student Affairs Officer 24 hours before circulation.',
+    (14, 6): 'The Vice-Chancellor has the prerogative to suspend, dissolve, or proscribe any student society or club violating University aims.',
+    # Module 15
+    (15, 1): 'Any student body wishing to use University premises for a standard event must apply to the Dean, Student Affairs at least 48 hours in advance.',
+    (15, 2): 'Applications for campus events involving external participants must be submitted at least two (2) weeks in advance with a detailed programme.',
+    (15, 3): 'Students are forbidden from engaging in trading, patronizing hawkers, or admitting hawkers into hostels or academic buildings.',
+    (15, 4): 'The handbook explicitly states that University employees are not subject to orders from students.',
+    (15, 5): 'Nigerian graduates who are above 30 years of age on graduation are exempted from NYSC service.',
+    (15, 6): 'While Army, Police, SSS, DIS, NSO, and NIA personnel are exempted, Customs, Immigration, and FRSC officers are NOT exempted from NYSC.',
+}
+
+
 MODULES_DATA = [
     {
         'order': 1,
@@ -697,11 +806,14 @@ def seed_all():
         assert len(q_list) <= 10, f"Module {mod_data['order']} exceeds 10 questions!"
 
         labels = ['A', 'B', 'C', 'D']
-        for q_idx, (q_text, opts, correct_idx) in enumerate(q_list, start=1):
+        for q_idx, item in enumerate(q_list, start=1):
+            q_text, opts, correct_idx = item[0], item[1], item[2]
+            reason = item[3] if len(item) > 3 else QUESTION_EXPLANATIONS.get((mod_data['order'], q_idx), '')
             question = Question.objects.create(
                 quiz=quiz,
                 order=q_idx,
                 text=q_text,
+                explanation=reason,
             )
             for o_idx, opt_text in enumerate(opts):
                 Option.objects.create(
@@ -728,5 +840,46 @@ def seed_all():
     print('=' * 68)
 
 
+def export_answer_key_markdown():
+    """Exports all 15 modules, 90 quiz questions, correct answers, and reasons to workspace."""
+    workspace_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_path = os.path.join(workspace_root, 'HANDBOOK_QUIZ_ANSWER_KEY.md')
+
+    lines = [
+        '# HandbookNUK — Complete Quiz Answer Key & Explanations (15 Modules)',
+        '',
+        '> **Faculty of Computing, Northwest University, Kano**  ',
+        '> Total Modules: **15** | Questions per Module: **6** | Total Questions: **90** | Pass Threshold: **70% (5/6)**',
+        '',
+        '---',
+        '',
+    ]
+
+    for mod in Module.objects.prefetch_related('quiz__questions__options').order_by('order'):
+        lines.append(f"## Module {mod.order:02d}: {mod.title}")
+        lines.append('')
+        quiz = getattr(mod, 'quiz', None)
+        if not quiz:
+            continue
+        for q in quiz.questions.order_by('order'):
+            correct_opt = q.options.filter(is_correct=True).first()
+            lines.append(f"**Q{q.order}. {q.text}**")
+            for opt in q.options.order_by('label'):
+                mark = ' ✅' if opt.is_correct else ''
+                lines.append(f"- {opt.label}. {opt.text}{mark}")
+            if correct_opt:
+                lines.append(f"- **Correct Answer:** `{correct_opt.label}` — {correct_opt.text}")
+            if q.explanation:
+                lines.append(f"- **Reason:** {q.explanation}")
+            lines.append('')
+        lines.append('---')
+        lines.append('')
+
+    with open(out_path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines))
+    print(f'[OK] Answer key written to: {out_path}')
+
+
 if __name__ == '__main__':
     seed_all()
+    export_answer_key_markdown()

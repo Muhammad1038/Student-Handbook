@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import CertificateRequest, IssuedCertificate
+from .services import get_verify_base_url
 
 class CertificateRequestSerializer(serializers.ModelSerializer):
     student_name = serializers.CharField(source='student.full_name', read_only=True)
@@ -20,12 +21,13 @@ class IssuedCertificateSerializer(serializers.ModelSerializer):
     department = serializers.CharField(source='student.department', read_only=True)
     certificate_pdf_url = serializers.SerializerMethodField()
     qr_code_url = serializers.SerializerMethodField()
+    verify_url = serializers.SerializerMethodField()
 
     class Meta:
         model = IssuedCertificate
         fields = [
             'id', 'reference_uuid', 'student_name', 'student_identifier', 'department',
-            'signatory_title', 'issued_at', 'certificate_pdf_url', 'qr_code_url'
+            'signatory_title', 'issued_at', 'certificate_pdf_url', 'qr_code_url', 'verify_url'
         ]
 
     def get_certificate_pdf_url(self, obj):
@@ -39,6 +41,11 @@ class IssuedCertificateSerializer(serializers.ModelSerializer):
         if obj.qr_code_image:
             return request.build_absolute_uri(obj.qr_code_image.url) if request else obj.qr_code_image.url
         return None
+
+    def get_verify_url(self, obj):
+        request = self.context.get('request')
+        base = get_verify_base_url(request)
+        return f"{base}/verify/{obj.reference_uuid}/"
 
 
 class PublicVerificationSerializer(serializers.Serializer):

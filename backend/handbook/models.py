@@ -42,6 +42,7 @@ class Question(models.Model):
     quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='questions')
     order = models.PositiveIntegerField()
     text = models.TextField()
+    explanation = models.TextField(blank=True, default='')
 
     class Meta:
         ordering = ['order']

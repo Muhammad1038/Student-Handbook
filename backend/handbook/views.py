@@ -102,6 +102,68 @@ class QuizDetailView(generics.RetrieveAPIView):
         return Response(serializer.data)
 
 
+class QuizAnswerCheckView(APIView):
+    """
+    Immediate per-question validation endpoint for MOOC-style quiz feedback.
+    Evaluates a single selected option without leaking answer keys on quiz fetch.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, module_id):
+        student = getattr(request.user, 'student_profile', None)
+        if not student:
+            return Response({'error': 'Student profile required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            module = Module.objects.get(id=module_id, is_published=True)
+            quiz = module.quiz
+        except (Module.DoesNotExist, Quiz.DoesNotExist):
+            return Response({'error': 'Module or quiz not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if module.order > 2 and student.id_type == StudentProfile.IdType.TEMP_ID:
+            return Response({
+                'error': 'Official Matriculation Number Required',
+                'code': 'MATRIC_UPGRADE_REQUIRED',
+                'detail': 'Module 3+ quiz is locked until you link your official Matriculation Number.'
+            }, status=status.HTTP_403_FORBIDDEN)
+
+        if module.order > 1:
+            prog = StudentProgress.objects.filter(student=student, module=module).first()
+            if not prog or not prog.is_unlocked:
+                return Response({'error': 'Cannot check answers for a locked module.'}, status=status.HTTP_403_FORBIDDEN)
+
+        question_id = request.data.get('question_id')
+        selected_option_id = request.data.get('selected_option_id')
+
+        if not question_id or not selected_option_id:
+            return Response({'error': 'question_id and selected_option_id are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        question = Question.objects.filter(id=question_id, quiz=quiz).prefetch_related('options').first()
+        if not question:
+            return Response({'error': 'Question not found in this quiz.'}, status=status.HTTP_404_NOT_FOUND)
+
+        selected_opt = question.options.filter(id=selected_option_id).first()
+        if not selected_opt:
+            return Response({'error': 'Selected option does not belong to this question.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        correct_opt = question.options.filter(is_correct=True).first()
+        is_correct = bool(correct_opt and correct_opt.id == selected_opt.id)
+
+        reason = question.explanation.strip() if question.explanation else (
+            f"The correct answer is {correct_opt.label}: {correct_opt.text}." if correct_opt else ""
+        )
+
+        return Response({
+            'question_id': question.id,
+            'selected_option_id': selected_opt.id,
+            'is_correct': is_correct,
+            'correct_option_id': correct_opt.id if correct_opt else None,
+            'correct_label': correct_opt.label if correct_opt else None,
+            'correct_text': correct_opt.text if correct_opt else None,
+            'explanation': reason,
+        }, status=status.HTTP_200_OK)
+
+
 class QuizSubmitView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 

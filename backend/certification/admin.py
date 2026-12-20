@@ -4,7 +4,7 @@ from django.contrib import admin, messages
 from django.utils import timezone
 from django.conf import settings
 from .models import CertificateRequest, IssuedCertificate
-from .services import generate_qr_code_image, generate_certificate_pdf
+from .services import generate_qr_code_image, generate_certificate_pdf, get_verify_base_url
 from accounts.models import StudentProfile
 from handbook.models import Module, StudentProgress
 
@@ -30,7 +30,7 @@ def approve_certificate_requests(modeladmin, request, queryset):
         ref_uuid = uuid.uuid4()
 
         # Generate QR
-        qr_buffer = generate_qr_code_image(ref_uuid)
+        qr_buffer = generate_qr_code_image(ref_uuid, base_url=get_verify_base_url(request))
         qr_filename = f"qr_{ref_uuid}.png"
         qr_dir = os.path.join(settings.MEDIA_ROOT, 'certificates', 'qr_codes')
         os.makedirs(qr_dir, exist_ok=True)
