@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput,
-  Pressable, ActivityIndicator, Alert, Modal, Platform
+  Pressable, ActivityIndicator, Alert, Modal, Platform, Keyboard
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -10,14 +10,31 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
 import api, { DEFAULT_API_URL, TOKEN_KEY } from '../../api/client';
 import { TactileButton } from '../../components/TactileButton';
+import { SelectDropdown } from '../../components/SelectDropdown';
 import { Ionicons } from '@expo/vector-icons';
+
+const DEPARTMENT_OPTIONS = [
+  { label: 'All Departments', value: 'ALL', icon: 'apps-outline', subtitle: 'Entire Faculty of Computing' },
+  { label: 'Software Engineering', value: 'SEN', icon: 'code-slash-outline', subtitle: 'Department Code: SEN' },
+  { label: 'Computer Science', value: 'CSC', icon: 'terminal-outline', subtitle: 'Department Code: CSC' },
+  { label: 'Cybersecurity', value: 'CYB', icon: 'shield-checkmark-outline', subtitle: 'Department Code: CYB' },
+  { label: 'ICT', value: 'ICT', icon: 'hardware-chip-outline', subtitle: 'Information & Comm. Technology' },
+];
+
+const LEVEL_OPTIONS = [
+  { label: 'All Levels', value: 'All', icon: 'layers-outline' },
+  { label: '100 Level', value: '100L' },
+  { label: '200 Level', value: '200L' },
+  { label: '300 Level', value: '300L' },
+  { label: '400 Level', value: '400L' },
+];
 
 export const ResourceVaultScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
   const { studentProfile, refreshProfile } = useAuth();
   const isTempId = studentProfile?.id_type === 'TEMP_ID';
 
-  const [selectedDept, setSelectedDept] = useState('SEN');
+  const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedLevel, setSelectedLevel] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('past_questions'); // 'past_questions' | 'curricula'
@@ -32,31 +49,25 @@ export const ResourceVaultScreen = ({ navigation }) => {
   const [viewerDoc, setViewerDoc] = useState(null);
   const [downloadingInViewer, setDownloadingInViewer] = useState(false);
 
-  const departments = [
-    { code: 'SEN', label: 'Software Eng', icon: 'code-slash' },
-    { code: 'CSC', label: 'Computer Sci', icon: 'terminal' },
-    { code: 'CYB', label: 'Cybersecurity', icon: 'shield-checkmark' },
-    { code: 'ICT', label: 'ICT', icon: 'hardware-chip' },
-  ];
-
-  const levels = ['All', '100L', '200L', '300L', '400L'];
-
   const fetchResources = useCallback(async () => {
     if (isTempId) return;
     try {
       setLoading(true);
       if (activeTab === 'past_questions') {
-        let url = `/resources/past-questions/?dept=${selectedDept}`;
+        const params = [];
+        if (selectedDept !== 'ALL') {
+          params.push(`dept=${encodeURIComponent(selectedDept)}`);
+        }
         if (selectedLevel !== 'All') {
-          url += `&level=${selectedLevel}`;
+          params.push(`level=${encodeURIComponent(selectedLevel)}`);
         }
         if (searchQuery.trim()) {
-          url += `&q=${encodeURIComponent(searchQuery.trim())}`;
+          params.push(`q=${encodeURIComponent(searchQuery.trim())}`);
         }
-        const res = await api.get(url);
+        const queryStr = params.length ? `?${params.join('&')}` : '';
+        const res = await api.get(`/resources/past-questions/${queryStr}`);
         setPastQuestions(res.data);
       } else {
-        // Backend automatically scopes curricula to the logged-in student's department
         const res = await api.get('/resources/curricula/');
         setCurricula(res.data);
       }
@@ -64,7 +75,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
     } finally {
       setLoading(false);
     }
-  }, [activeTab, selectedDept, selectedLevel, searchQuery]);
+  }, [activeTab, selectedDept, selectedLevel, searchQuery, isTempId]);
 
   useEffect(() => {
     if (!isTempId) {
@@ -73,6 +84,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
   }, [fetchResources, isTempId]);
 
   const handleOpenPqInApp = async (pq) => {
+    Keyboard.dismiss();
     setViewerVisible(true);
     setViewerLoading(true);
     setViewerDoc({
@@ -99,6 +111,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
   };
 
   const handleOpenCurriculumInApp = async (curr) => {
+    Keyboard.dismiss();
     setViewerVisible(true);
     setViewerLoading(true);
     setViewerDoc({
@@ -218,35 +231,35 @@ export const ResourceVaultScreen = ({ navigation }) => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
-      {/* Top Header */}
+      {/* Clean Header */}
       <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
         <View>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Resource Vault</Text>
           <Text style={[styles.screenSub, { color: theme.textMuted }]}>
-            Faculty of Computing
+            Faculty of Computing • Study Repository
           </Text>
         </View>
 
         <View style={[styles.vaultXpBadge, { backgroundColor: isDark ? '#432100' : '#FEF3C7' }]}>
-          <Text style={styles.flameEmoji}>🔥</Text>
+          <Ionicons name="flame" size={14} color={isDark ? '#FFB77D' : '#D97706'} />
           <Text style={[styles.vaultXpText, { color: isDark ? '#FFB77D' : '#92400E' }]}>
             +15 XP
           </Text>
         </View>
       </View>
 
-      {/* Mode Switch: Past Questions vs Curricula */}
-      <View style={styles.tabToggleRow}>
+      {/* Segmented Mode Switch */}
+      <View style={[styles.segmentedContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         <Pressable
           onPress={() => setActiveTab('past_questions')}
           style={[
             styles.tabToggleBtn,
-            activeTab === 'past_questions' && [styles.tabToggleActive, { backgroundColor: theme.primaryContainer }]
+            activeTab === 'past_questions' && { backgroundColor: theme.primaryContainer }
           ]}
         >
           <Ionicons
             name="document-text-outline"
-            size={14}
+            size={15}
             color={activeTab === 'past_questions' ? '#FFFFFF' : theme.textMuted}
           />
           <Text style={[styles.tabToggleText, { color: activeTab === 'past_questions' ? '#FFFFFF' : theme.textMuted }]}>
@@ -258,115 +271,95 @@ export const ResourceVaultScreen = ({ navigation }) => {
           onPress={() => setActiveTab('curricula')}
           style={[
             styles.tabToggleBtn,
-            activeTab === 'curricula' && [styles.tabToggleActive, { backgroundColor: theme.primaryContainer }]
+            activeTab === 'curricula' && { backgroundColor: theme.primaryContainer }
           ]}
         >
           <Ionicons
-            name="library"
-            size={14}
+            name="library-outline"
+            size={15}
             color={activeTab === 'curricula' ? '#FFFFFF' : theme.textMuted}
           />
           <Text style={[styles.tabToggleText, { color: activeTab === 'curricula' ? '#FFFFFF' : theme.textMuted }]}>
-            Course Curricula
+            My Curriculum
           </Text>
         </Pressable>
       </View>
 
-      {/* Search Bar (Past Questions only) */}
-      {activeTab === 'past_questions' && (
-        <View style={[styles.searchBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Ionicons name="search" size={18} color={theme.primary} />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search course code (SEN 201, CYB 104)..."
-            placeholderTextColor={theme.textMuted}
-            style={[styles.searchInput, { color: theme.textPrimary }]}
-          />
-          {searchQuery.length > 0 && (
-            <Pressable onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={16} color={theme.textMuted} />
-            </Pressable>
-          )}
-        </View>
-      )}
-
-      {/* Department Tabs (All 4 depts open for Past Questions; Curricula scoped to student's dept) */}
+      {/* Filter Controls Panel */}
       {activeTab === 'past_questions' ? (
-        <View style={styles.deptScroller}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.deptScrollContent}>
-            {departments.map((d) => (
-              <Pressable
-                key={d.code}
-                onPress={() => setSelectedDept(d.code)}
-                style={[
-                  styles.deptChip,
-                  { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                  selectedDept === d.code && {
-                    backgroundColor: theme.primaryContainer,
-                    borderColor: theme.primaryContainer,
-                  }
-                ]}
-              >
-                <Ionicons
-                  name={d.icon}
-                  size={14}
-                  color={selectedDept === d.code ? '#FFFFFF' : theme.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.deptChipText,
-                    { color: selectedDept === d.code ? '#FFFFFF' : theme.textSecondary },
-                    selectedDept === d.code && { fontWeight: '800' }
-                  ]}
-                >
-                  {d.label}
-                </Text>
+        <View style={[styles.filterPanel, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          {/* Search Input */}
+          <View style={[styles.searchBox, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder }]}>
+            <Ionicons name="search-outline" size={17} color={theme.textMuted} />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search course code or title (e.g. CYB 208)..."
+              placeholderTextColor={theme.textMuted}
+              returnKeyType="search"
+              style={[styles.searchInput, { color: theme.textPrimary }]}
+            />
+            {searchQuery.length > 0 && (
+              <Pressable onPress={() => setSearchQuery('')}>
+                <Ionicons name="close-circle" size={17} color={theme.textMuted} />
               </Pressable>
-            ))}
-          </ScrollView>
+            )}
+          </View>
+
+          {/* 2-Column Dropdown Row: Department & Level */}
+          <View style={styles.dropdownRow}>
+            <SelectDropdown
+              label="Department"
+              value={selectedDept}
+              placeholder="Department"
+              options={DEPARTMENT_OPTIONS}
+              onSelect={setSelectedDept}
+              compact
+            />
+            <SelectDropdown
+              label="Level"
+              value={selectedLevel}
+              placeholder="Level"
+              options={LEVEL_OPTIONS}
+              onSelect={setSelectedLevel}
+              compact
+            />
+          </View>
+
+          {/* Result Count Summary */}
+          <View style={styles.filterMetaRow}>
+            <Text style={[styles.filterMetaText, { color: theme.textMuted }]}>
+              Showing {pastQuestions.length} verified exam paper{pastQuestions.length === 1 ? '' : 's'}
+            </Text>
+            {(selectedDept !== 'ALL' || selectedLevel !== 'All' || searchQuery.length > 0) && (
+              <Pressable
+                onPress={() => {
+                  setSelectedDept('ALL');
+                  setSelectedLevel('All');
+                  setSearchQuery('');
+                }}
+              >
+                <Text style={[styles.resetLink, { color: theme.primary }]}>Reset filters</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
       ) : (
         <View style={[styles.deptScopeBanner, { backgroundColor: isDark ? '#003829' : '#E6F4EA', borderColor: theme.primaryContainer }]}>
           <Ionicons name="school-outline" size={16} color={theme.primary} />
           <Text style={[styles.deptScopeText, { color: theme.primary }]}>
-            Your Department: {studentProfile?.department || 'Faculty of Computing'}
+            Department: {studentProfile?.department || 'Faculty of Computing'}
           </Text>
         </View>
       )}
 
-      {/* Level Filter Chips (Only for Past Questions) */}
-      {activeTab === 'past_questions' && (
-        <View style={styles.levelRow}>
-          {levels.map((lvl) => (
-            <Pressable
-              key={lvl}
-              onPress={() => setSelectedLevel(lvl)}
-              style={[
-                styles.lvlChip,
-                { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                selectedLevel === lvl && {
-                  backgroundColor: isDark ? '#006A4E30' : '#E2E7FF',
-                  borderColor: theme.primaryContainer,
-                }
-              ]}
-            >
-              <Text
-                style={[
-                  styles.lvlChipText,
-                  { color: selectedLevel === lvl ? theme.primary : theme.textMuted },
-                  selectedLevel === lvl && { fontWeight: '800' }
-                ]}
-              >
-                {lvl}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
-
       {/* Content List */}
-      <ScrollView contentContainerStyle={styles.scrollList} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollList}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         {loading ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator size="small" color={theme.primary} />
@@ -374,90 +367,96 @@ export const ResourceVaultScreen = ({ navigation }) => {
         ) : activeTab === 'past_questions' ? (
           pastQuestions.length === 0 ? (
             <View style={styles.emptyBox}>
-              <Ionicons name="folder-open-outline" size={36} color={theme.textMuted} />
+              <Ionicons name="folder-open-outline" size={38} color={theme.textMuted} />
               <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                No past questions found matching this filter.
+                No past questions match your selected filters.
               </Text>
             </View>
           ) : (
             pastQuestions.map((pq) => (
-              <View
+              <Pressable
                 key={pq.id}
-                style={[styles.pqCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+                onPress={() => handleOpenPqInApp(pq)}
+                style={({ pressed }) => [
+                  styles.pqCard,
+                  { backgroundColor: theme.card, borderColor: theme.cardBorder, opacity: pressed ? 0.92 : 1 }
+                ]}
               >
                 <View style={styles.pqTopRow}>
-                  <View style={[styles.coursePill, { backgroundColor: isDark ? '#006A4E20' : '#E2E7FF' }]}>
+                  <View style={[styles.coursePill, { backgroundColor: isDark ? '#006A4E30' : '#E6F4EA' }]}>
                     <Text style={[styles.courseCodeText, { color: theme.primary }]}>
                       {pq.course_code}
                     </Text>
                   </View>
-                  <Text style={[styles.sessionText, { color: theme.textMuted }]}>
-                    {pq.session} • {pq.semester}
-                  </Text>
+                  <View style={[styles.deptTag, { backgroundColor: theme.surface, borderColor: theme.cardBorder }]}>
+                    <Text style={[styles.deptTagText, { color: theme.textSecondary }]}>
+                      {pq.department_code} • {pq.level}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }} />
                   <View style={styles.dlBadge}>
-                    <Ionicons name="download-outline" size={11} color={theme.textMuted} />
+                    <Ionicons name="download-outline" size={12} color={theme.textMuted} />
                     <Text style={[styles.dlCountText, { color: theme.textMuted }]}>
                       {pq.download_count}
                     </Text>
                   </View>
                 </View>
 
-                <Text style={[styles.pqTitle, { color: theme.textPrimary }]}>
+                <Text style={[styles.pqTitle, { color: theme.textPrimary }]} numberOfLines={2}>
                   {pq.course_title}
                 </Text>
-                <Text style={[styles.examTypeText, { color: theme.secondary }]}>
-                  {pq.exam_type}
-                </Text>
 
-                <TactileButton
-                  title="View Exam Paper In-App 📄"
-                  onPress={() => handleOpenPqInApp(pq)}
-                  style={{ marginTop: 10 }}
-                />
-              </View>
+                <View style={styles.pqFooterRow}>
+                  <Text style={[styles.examMetaText, { color: theme.textMuted }]}>
+                    {pq.exam_type} • {pq.session}
+                  </Text>
+                  <View style={styles.viewLinkRow}>
+                    <Text style={[styles.viewLinkText, { color: theme.primary }]}>View Paper</Text>
+                    <Ionicons name="chevron-forward" size={14} color={theme.primary} />
+                  </View>
+                </View>
+              </Pressable>
             ))
           )
+        ) : curricula.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Text style={[styles.emptyText, { color: theme.textMuted }]}>
+              No official curriculum found for your department.
+            </Text>
+          </View>
         ) : (
-          curricula.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                No official curricula registered for this department.
-              </Text>
-            </View>
-          ) : (
-            curricula.map((cur) => (
-              <View
-                key={cur.id}
-                style={[styles.pqCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-              >
-                <View style={styles.pqTopRow}>
-                  <View style={[styles.coursePill, { backgroundColor: '#DCFCE7' }]}>
-                    <Text style={{ color: '#15803D', fontWeight: '800', fontSize: 10 }}>
-                      OFFICIAL CURRICULUM
-                    </Text>
-                  </View>
-                  <Text style={[styles.sessionText, { color: theme.textMuted }]}>
-                    {cur.department_name}
+          curricula.map((cur) => (
+            <View
+              key={cur.id}
+              style={[styles.pqCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+            >
+              <View style={styles.pqTopRow}>
+                <View style={[styles.coursePill, { backgroundColor: isDark ? '#006A4E30' : '#DCFCE7' }]}>
+                  <Text style={{ color: isDark ? '#83D7B4' : '#15803D', fontWeight: '800', fontSize: 10 }}>
+                    OFFICIAL CURRICULUM
                   </Text>
                 </View>
-
-                <Text style={[styles.pqTitle, { color: theme.textPrimary, marginVertical: 6 }]}>
-                  {cur.title}
+                <Text style={[styles.examMetaText, { color: theme.textMuted }]}>
+                  {cur.department_code}
                 </Text>
-
-                <TactileButton
-                  title="View Curriculum In-App 📖"
-                  variant="secondary"
-                  onPress={() => handleOpenCurriculumInApp(cur)}
-                  style={{ marginTop: 8 }}
-                />
               </View>
-            ))
-          )
+
+              <Text style={[styles.pqTitle, { color: theme.textPrimary, marginVertical: 8 }]}>
+                {cur.title}
+              </Text>
+
+              <TactileButton
+                title="View Curriculum In-App"
+                variant="secondary"
+                onPress={() => handleOpenCurriculumInApp(cur)}
+                style={{ marginTop: 4 }}
+              />
+            </View>
+          ))
         )}
       </ScrollView>
 
-      {/* In-App Document Viewer Modal (Past Questions & Curricula) */}
+      {/* In-App Document Viewer Modal */}
       <Modal
         visible={viewerVisible}
         animationType="slide"
@@ -506,7 +505,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
                 <View style={styles.emptyBox}>
                   <Ionicons name="document-text-outline" size={40} color={theme.textMuted} />
                   <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                    Preview unavailable for this file format. Use the Download button below to open it directly.
+                    Preview unavailable for this file format. Tap Download below to save and open it.
                   </Text>
                 </View>
               )}
@@ -526,8 +525,8 @@ export const ResourceVaultScreen = ({ navigation }) => {
                 downloadingInViewer
                   ? 'Downloading...'
                   : viewerDoc?.kind === 'pq'
-                  ? 'Download Paper (+15 XP) 📥'
-                  : 'Download Official Curriculum 📥'
+                  ? 'Download Paper (+15 XP)'
+                  : 'Download Official Curriculum'
               }
               variant={viewerDoc?.kind === 'pq' ? 'primary' : 'secondary'}
               onPress={handleDownloadFromViewer}
@@ -548,18 +547,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 45,
+    paddingHorizontal: 18,
+    paddingTop: 46,
     paddingBottom: 12,
     borderBottomWidth: 1,
   },
   screenTitle: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '900',
   },
   screenSub: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
+    marginTop: 1,
   },
   vaultXpBadge: {
     flexDirection: 'row',
@@ -569,161 +569,78 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     gap: 4,
   },
-  flameEmoji: {
-    fontSize: 12,
-  },
   vaultXpText: {
     fontSize: 11,
     fontWeight: '800',
   },
-  tabToggleRow: {
+  segmentedContainer: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 4,
+    borderRadius: 14,
+    borderWidth: 1,
   },
   tabToggleBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 10,
     gap: 6,
   },
-  tabToggleActive: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
   tabToggleText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
+  },
+  filterPanel: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 10,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 16,
-    marginVertical: 4,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    height: 42,
+    borderRadius: 11,
+    borderWidth: 1.2,
     gap: 8,
   },
   searchInput: {
     flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 13,
   },
-  deptScroller: {
-    marginVertical: 6,
-  },
-  deptScrollContent: {
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  deptChip: {
+  dropdownRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    gap: 6,
-  },
-  deptChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  levelRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    gap: 8,
-    marginBottom: 6,
-  },
-  lvlChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  lvlChipText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  scrollList: {
-    padding: 16,
-    paddingBottom: 40,
-  },
-  loadingBox: {
-    padding: 40,
-    alignItems: 'center',
-  },
-  emptyBox: {
-    padding: 40,
-    alignItems: 'center',
     gap: 10,
   },
-  emptyText: {
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  pqCard: {
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    marginBottom: 12,
-  },
-  pqTopRow: {
+  filterMetaRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
+    paddingTop: 2,
   },
-  coursePill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  courseCodeText: {
+  filterMetaText: {
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '600',
   },
-  sessionText: {
-    fontSize: 10,
-    flex: 1,
-  },
-  dlBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  dlCountText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  pqTitle: {
-    fontSize: 13,
+  resetLink: {
+    fontSize: 11,
     fontWeight: '800',
-    lineHeight: 18,
-  },
-  examTypeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    marginTop: 2,
   },
   deptScopeBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginHorizontal: 16,
-    marginTop: 10,
-    marginBottom: 4,
+    marginTop: 12,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 12,
     borderWidth: 1,
   },
@@ -731,6 +648,91 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     flex: 1,
+  },
+  scrollList: {
+    padding: 16,
+    paddingBottom: 32,
+    gap: 12,
+  },
+  loadingBox: {
+    padding: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyBox: {
+    padding: 36,
+    alignItems: 'center',
+    gap: 10,
+  },
+  emptyText: {
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  pqCard: {
+    padding: 15,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  pqTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  coursePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+  },
+  courseCodeText: {
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  deptTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+    borderWidth: 1,
+  },
+  deptTagText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  dlBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  dlCountText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  pqTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    lineHeight: 20,
+    marginBottom: 10,
+  },
+  pqFooterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#00000010',
+  },
+  examMetaText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  viewLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  viewLinkText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
   viewerContainer: {
     flex: 1,
@@ -821,4 +823,3 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
-

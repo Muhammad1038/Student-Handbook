@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,8 @@ import {
   TextInput,
   ScrollView,
   KeyboardAvoidingView,
+  TouchableWithoutFeedback,
+  Keyboard,
   Platform,
   Alert,
   Pressable,
@@ -15,40 +17,52 @@ import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
 import { DEFAULT_API_URL } from '../../api/client';
 import { TactileButton } from '../../components/TactileButton';
+import { SelectDropdown } from '../../components/SelectDropdown';
 import { Ionicons } from '@expo/vector-icons';
 
+const DEPT_CODE_TO_NAME = {
+  SEN: 'Software Engineering',
+  CSC: 'Computer Science',
+  CYB: 'Cybersecurity',
+  ICT: 'Information and Communication Technology',
+};
+
+const DEPARTMENT_OPTIONS = [
+  { label: 'Software Engineering', value: 'Software Engineering', subtitle: 'Code: SEN (e.g. UG22SEN1031)', icon: 'code-slash-outline' },
+  { label: 'Computer Science', value: 'Computer Science', subtitle: 'Code: CSC (e.g. UG22CSC1031)', icon: 'terminal-outline' },
+  { label: 'Cybersecurity', value: 'Cybersecurity', subtitle: 'Code: CYB (e.g. UG22CYB1031)', icon: 'shield-checkmark-outline' },
+  { label: 'Information & Comm. Tech. (ICT)', value: 'Information and Communication Technology', subtitle: 'Code: ICT (e.g. UG22ICT1031)', icon: 'hardware-chip-outline' },
+];
+
+const LEVEL_OPTIONS = [
+  { label: '100 Level', value: '100L' },
+  { label: '200 Level', value: '200L' },
+  { label: '300 Level', value: '300L' },
+  { label: '400 Level', value: '400L' },
+  { label: 'Spill-Over', value: 'Spill-Over' },
+];
+
+const MATRIC_REGEX = /^UG\d{2}(SEN|CSC|CYB|ICT)\d{4}$/;
+const TEMP_ID_REGEX = /^\d{12}[A-Z]{2}$/;
+
 export const RegisterScreen = ({ navigation }) => {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const { register } = useAuth();
 
-  const [idType, setIdType] = useState('TEMP_ID'); // 'TEMP_ID' or 'MATRIC'
-  const [identifier, setIdentifier] = useState('202652587398JA');
-  const [fullName, setFullName] = useState('Ibrahim Sani Musa');
-  const [department, setDepartment] = useState('Software Engineering');
-  const [level, setLevel] = useState('100L');
-  const [password, setPassword] = useState('Password123!');
+  const [idType, setIdType] = useState('MATRIC'); // 'MATRIC' | 'TEMP_ID'
+  const [identifier, setIdentifier] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [department, setDepartment] = useState('');
+  const [level, setLevel] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const DEPT_CODE_TO_NAME = {
-    SEN: 'Software Engineering',
-    CSC: 'Computer Science',
-    CYB: 'Cybersecurity',
-    ICT: 'Information and Communication Technology',
-  };
-  const MATRIC_REGEX = /^UG\d{2}(SEN|CSC|CYB|ICT)\d{4}$/;
-  const TEMP_ID_REGEX = /^\d{12}[A-Z]{2}$/;
-
-  const departments = [
-    'Software Engineering',
-    'Computer Science',
-    'Cybersecurity',
-    'Information and Communication Technology'
-  ];
-
-  const levels = ['100L', '200L', '300L', '400L', 'Spill-Over'];
+  const fullNameRef = useRef(null);
+  const passwordRef = useRef(null);
 
   const handleIdentifierChange = (text) => {
-    const cleaned = text.toUpperCase();
+    const cleaned = text.toUpperCase().replace(/\s+/g, '');
     setIdentifier(cleaned);
     if (idType === 'MATRIC') {
       const codeMatch = cleaned.match(/^UG\d{2}(SEN|CSC|CYB|ICT)/);
@@ -59,21 +73,27 @@ export const RegisterScreen = ({ navigation }) => {
   };
 
   const handleIdTypeChange = (type) => {
+    Keyboard.dismiss();
     setIdType(type);
+    setIdentifier('');
     if (type === 'TEMP_ID') {
-      setIdentifier('202652587398JA');
       setLevel('100L');
     } else {
-      setIdentifier('UG22SEN1031');
-      setDepartment('Software Engineering');
-      setLevel('200L');
+      setLevel('');
     }
   };
 
   const handleRegister = async () => {
+    Keyboard.dismiss();
     const normalizedId = identifier.trim().toUpperCase();
-    if (!normalizedId || !fullName.trim() || !password.trim()) {
-      Alert.alert('Required Fields', 'Please complete all required fields.');
+
+    if (!normalizedId || !fullName.trim() || !department || !level || !password.trim()) {
+      Alert.alert('Required Fields', 'Please fill in all fields and select your department and level.');
+      return;
+    }
+
+    if (password.trim().length < 6) {
+      Alert.alert('Weak Password', 'Password must be at least 6 characters long.');
       return;
     }
 
@@ -118,7 +138,7 @@ export const RegisterScreen = ({ navigation }) => {
       if (!err.response) {
         Alert.alert(
           'Server Unreachable',
-          `Cannot connect to ${DEFAULT_API_URL}.\n\nEnsure Django is running (runserver 0.0.0.0:8000) and your phone is on the same Wi-Fi.`
+          `Cannot connect to ${DEFAULT_API_URL}.\n\nPlease check your internet connection and try again.`
         );
       } else {
         const msg = err.response?.data?.identifier?.[0] ||
@@ -135,197 +155,206 @@ export const RegisterScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.surface }]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 10 : 0}
         style={{ flex: 1 }}
       >
-        {/* Navigation Bar with Back Action */}
-        <View style={styles.navBar}>
-          <Pressable
-            onPress={() => navigation.navigate('Landing')}
-            style={({ pressed }) => [
-              styles.backButton,
-              { backgroundColor: theme.card, borderColor: theme.cardBorder, opacity: pressed ? 0.7 : 1 }
-            ]}
-          >
-            <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
-          </Pressable>
-        </View>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <View style={{ flex: 1 }}>
+            {/* Top Nav Bar */}
+            <View style={styles.navBar}>
+              <Pressable
+                onPress={() => {
+                  Keyboard.dismiss();
+                  navigation.navigate('Landing');
+                }}
+                style={({ pressed }) => [
+                  styles.backButton,
+                  { backgroundColor: theme.card, borderColor: theme.cardBorder, opacity: pressed ? 0.7 : 1 }
+                ]}
+              >
+                <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
+              </Pressable>
+              <Text style={[styles.navStepText, { color: theme.textMuted }]}>
+                Faculty of Computing • NUK
+              </Text>
+              <View style={{ width: 40 }} />
+            </View>
 
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Minimalist Title */}
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>
-              Create Account
-            </Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Join the Northwest University handbook & resource learning track
-            </Text>
-          </View>
-
-          {/* Clean Segmented Tab: Student Enrollment Mode */}
-          <View style={[styles.segmentedWrapper, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            <Pressable
-              onPress={() => handleIdTypeChange('TEMP_ID')}
-              style={[
-                styles.segmentBtn,
-                idType === 'TEMP_ID' && [styles.segmentActive, { backgroundColor: theme.primaryContainer }]
-              ]}
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
             >
-              <Text style={[
-                styles.segmentText,
-                { color: idType === 'TEMP_ID' ? '#FFFFFF' : theme.textMuted }
-              ]}>
-                Fresh Student (JAMB)
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => handleIdTypeChange('MATRIC')}
-              style={[
-                styles.segmentBtn,
-                idType === 'MATRIC' && [styles.segmentActive, { backgroundColor: theme.primaryContainer }]
-              ]}
-            >
-              <Text style={[
-                styles.segmentText,
-                { color: idType === 'MATRIC' ? '#FFFFFF' : theme.textMuted }
-              ]}>
-                Active Student (Matric)
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Form Card */}
-          <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-            {/* Identifier Input */}
-            <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: theme.textPrimary }]}>
-                {idType === 'TEMP_ID' ? 'JAMB Registration Number' : 'Official Matriculation Number'}
-              </Text>
-              <TextInput
-                value={identifier}
-                onChangeText={handleIdentifierChange}
-                placeholder={idType === 'TEMP_ID' ? 'e.g. 202652587398JA' : 'e.g. UG22SEN1031'}
-                placeholderTextColor={theme.textMuted}
-                autoCapitalize="characters"
-                style={[
-                  styles.input,
-                  { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.textPrimary }
-                ]}
-              />
-            </View>
-
-            {/* Full Legal Name */}
-            <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: theme.textPrimary }]}>Full Legal Name</Text>
-              <TextInput
-                value={fullName}
-                onChangeText={setFullName}
-                placeholder="Surname Firstname Othernames"
-                placeholderTextColor={theme.textMuted}
-                style={[
-                  styles.input,
-                  { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.textPrimary }
-                ]}
-              />
-            </View>
-
-            {/* Department Selector */}
-            <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: theme.textPrimary }]}>Department</Text>
-              <View style={styles.chipsRow}>
-                {departments.map((dept) => {
-                  const isSelected = department === dept;
-                  const shortName = dept.replace('Information and Communication Technology', 'ICT');
-                  return (
-                    <Pressable
-                      key={dept}
-                      onPress={() => setDepartment(dept)}
-                      style={[
-                        styles.chip,
-                        { borderColor: isSelected ? theme.primary : theme.cardBorder },
-                        isSelected && { backgroundColor: isDark ? '#003829' : '#E6F4EA' }
-                      ]}
-                    >
-                      <Text style={[
-                        styles.chipText,
-                        { color: isSelected ? theme.primary : theme.textSecondary }
-                      ]}>
-                        {shortName}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+              {/* Clean Header */}
+              <View style={styles.header}>
+                <View style={[styles.crestIcon, { backgroundColor: theme.primaryContainer }]}>
+                  <Ionicons name="person-add-outline" size={24} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.title, { color: theme.textPrimary }]}>
+                  Create Student Account
+                </Text>
+                <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+                  Select your student status and complete your academic details
+                </Text>
               </View>
-            </View>
 
-            {/* Academic Level */}
-            <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: theme.textPrimary }]}>Level</Text>
-              <View style={styles.chipsRow}>
-                {levels.map((lvl) => {
-                  const isSelected = level === lvl;
-                  return (
-                    <Pressable
-                      key={lvl}
-                      onPress={() => setLevel(lvl)}
-                      style={[
-                        styles.lvlChip,
-                        { borderColor: isSelected ? theme.primary : theme.cardBorder },
-                        isSelected && { backgroundColor: isDark ? '#003829' : '#E6F4EA' }
-                      ]}
-                    >
-                      <Text style={[
-                        styles.chipText,
-                        { color: isSelected ? theme.primary : theme.textSecondary }
-                      ]}>
-                        {lvl}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+              {/* Segmented Enrollment Mode Toggle */}
+              <View style={[styles.segmentedWrapper, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                <Pressable
+                  onPress={() => handleIdTypeChange('MATRIC')}
+                  style={[
+                    styles.segmentBtn,
+                    idType === 'MATRIC' && [styles.segmentActive, { backgroundColor: theme.primaryContainer }]
+                  ]}
+                >
+                  <Text style={[
+                    styles.segmentText,
+                    { color: idType === 'MATRIC' ? '#FFFFFF' : theme.textMuted }
+                  ]}>
+                    Active Student (Matric)
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => handleIdTypeChange('TEMP_ID')}
+                  style={[
+                    styles.segmentBtn,
+                    idType === 'TEMP_ID' && [styles.segmentActive, { backgroundColor: theme.primaryContainer }]
+                  ]}
+                >
+                  <Text style={[
+                    styles.segmentText,
+                    { color: idType === 'TEMP_ID' ? '#FFFFFF' : theme.textMuted }
+                  ]}>
+                    Fresh Student (JAMB)
+                  </Text>
+                </Pressable>
               </View>
-            </View>
 
-            {/* Password */}
-            <View style={styles.inputGroup}>
-              <Text style={[styles.label, { color: theme.textPrimary }]}>Password</Text>
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Choose a secure password"
-                placeholderTextColor={theme.textMuted}
-                secureTextEntry
-                style={[
-                  styles.input,
-                  { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.textPrimary }
-                ]}
-              />
-            </View>
+              {/* Structured Form Card */}
+              <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+                {/* Identifier Input */}
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.label, { color: theme.textPrimary }]}>
+                    {idType === 'TEMP_ID' ? 'JAMB Registration Number' : 'Official Matriculation Number'}
+                  </Text>
+                  <TextInput
+                    value={identifier}
+                    onChangeText={handleIdentifierChange}
+                    placeholder={idType === 'TEMP_ID' ? 'e.g. 202652587398JA' : 'e.g. UG22SEN1031'}
+                    placeholderTextColor={theme.textMuted}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    returnKeyType="next"
+                    onSubmitEditing={() => fullNameRef.current?.focus()}
+                    blurOnSubmit={false}
+                    style={[
+                      styles.input,
+                      { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.textPrimary }
+                    ]}
+                  />
+                  <Text style={[styles.helperText, { color: theme.textMuted }]}>
+                    {idType === 'TEMP_ID'
+                      ? '12 digits + 2 letters. Unlocks orientation Modules 1–3.'
+                      : 'Department auto-aligns with your registration code (SEN, CSC, CYB, ICT).'}
+                  </Text>
+                </View>
 
-            <TactileButton
-              title={loading ? 'Registering...' : 'Register & Begin'}
-              onPress={handleRegister}
-              disabled={loading}
-              style={{ marginTop: 8 }}
-            />
+                {/* Full Legal Name */}
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.label, { color: theme.textPrimary }]}>Full Legal Name</Text>
+                  <TextInput
+                    ref={fullNameRef}
+                    value={fullName}
+                    onChangeText={setFullName}
+                    placeholder="Enter surname and first name"
+                    placeholderTextColor={theme.textMuted}
+                    autoCapitalize="words"
+                    returnKeyType="next"
+                    onSubmitEditing={() => passwordRef.current?.focus()}
+                    blurOnSubmit={false}
+                    style={[
+                      styles.input,
+                      { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.textPrimary }
+                    ]}
+                  />
+                </View>
+
+                {/* Department Dropdown */}
+                <SelectDropdown
+                  label="Department"
+                  value={department}
+                  placeholder="Select your department"
+                  options={DEPARTMENT_OPTIONS}
+                  onSelect={setDepartment}
+                />
+
+                {/* Academic Level Dropdown */}
+                <SelectDropdown
+                  label="Academic Level"
+                  value={level}
+                  placeholder="Select your level"
+                  options={LEVEL_OPTIONS}
+                  onSelect={setLevel}
+                />
+
+                {/* Password with Visibility Toggle */}
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.label, { color: theme.textPrimary }]}>Password</Text>
+                  <View
+                    style={[
+                      styles.passwordRow,
+                      { backgroundColor: theme.inputBg, borderColor: theme.inputBorder }
+                    ]}
+                  >
+                    <TextInput
+                      ref={passwordRef}
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder="Minimum 6 characters"
+                      placeholderTextColor={theme.textMuted}
+                      secureTextEntry={!showPassword}
+                      returnKeyType="done"
+                      onSubmitEditing={handleRegister}
+                      style={[styles.passwordInput, { color: theme.textPrimary }]}
+                    />
+                    <Pressable
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      style={styles.eyeBtn}
+                    >
+                      <Ionicons
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={19}
+                        color={theme.textMuted}
+                      />
+                    </Pressable>
+                  </View>
+                </View>
+
+                <TactileButton
+                  title={loading ? 'Creating Account...' : 'Create Account'}
+                  onPress={handleRegister}
+                  disabled={loading}
+                  style={{ marginTop: 6 }}
+                />
+              </View>
+
+              {/* Footer */}
+              <View style={styles.footerRow}>
+                <Text style={[styles.footerText, { color: theme.textMuted }]}>
+                  Already have an account?{' '}
+                </Text>
+                <Pressable onPress={() => navigation.navigate('Login')}>
+                  <Text style={[styles.footerLink, { color: theme.primary }]}>
+                    Sign in
+                  </Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
-
-          {/* Minimal Footer */}
-          <View style={styles.footerRow}>
-            <Text style={[styles.footerText, { color: theme.textMuted }]}>
-              Already registered?{' '}
-            </Text>
-            <Pressable onPress={() => navigation.navigate('Login')}>
-              <Text style={[styles.footerLink, { color: theme.primary }]}>
-                Sign in
-              </Text>
-            </Pressable>
-          </View>
-        </ScrollView>
+        </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -336,9 +365,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   navBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 4,
+    paddingTop: 10,
+    paddingBottom: 6,
   },
   backButton: {
     width: 40,
@@ -348,24 +380,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  navStepText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 8,
-    paddingBottom: 32,
+    paddingBottom: 42,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 18,
+  },
+  crestIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     letterSpacing: -0.3,
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 13,
-    fontWeight: '400',
     textAlign: 'center',
   },
   segmentedWrapper: {
@@ -404,41 +447,41 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   input: {
-    height: 46,
-    borderWidth: 1,
+    height: 48,
+    borderWidth: 1.2,
     borderRadius: 12,
     paddingHorizontal: 14,
     fontSize: 14,
   },
-  chipsRow: {
+  helperText: {
+    fontSize: 11,
+    lineHeight: 15,
+  },
+  passwordRow: {
+    height: 48,
+    borderWidth: 1.2,
+    borderRadius: 12,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    alignItems: 'center',
+    paddingLeft: 14,
+    paddingRight: 8,
   },
-  chip: {
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
+  passwordInput: {
+    flex: 1,
+    fontSize: 14,
+    height: '100%',
   },
-  lvlChip: {
-    paddingVertical: 7,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '600',
+  eyeBtn: {
+    padding: 6,
   },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 22,
   },
   footerText: {
     fontSize: 13,
