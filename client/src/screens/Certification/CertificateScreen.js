@@ -4,12 +4,10 @@ import {
   ActivityIndicator, Alert, Linking, Image, Platform, Modal, Pressable
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
-import api, { DEFAULT_API_URL, TOKEN_KEY } from '../../api/client';
+import api from '../../api/client';
+import { downloadFileAuthentically } from '../../utils/fileDownloader';
 import { TactileButton } from '../../components/TactileButton';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -86,45 +84,21 @@ export const CertificateScreen = ({ navigation }) => {
 
     try {
       setDownloading(true);
+      const res = await downloadFileAuthentically({
+        endpointPath: '/certification/download/',
+        filename,
+        mimeType: 'application/pdf',
+      });
 
-      if (Platform.OS === 'web') {
-        const res = await api.get('/certification/download/', { responseType: 'blob' });
-        const blobUrl = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.setAttribute('download', filename);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(blobUrl);
-        Alert.alert('Downloaded', `${filename} downloaded successfully.`);
+      if (res.cancelled) {
         return;
       }
 
-      const token = await AsyncStorage.getItem(TOKEN_KEY);
-      const downloadUrl = `${DEFAULT_API_URL}/certification/download/`;
-      const localUri = `${FileSystem.documentDirectory}${filename}`;
-
-      const result = await FileSystem.downloadAsync(downloadUrl, localUri, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-
-      if (result.status !== 200) {
-        throw new Error(`Server returned status ${result.status}`);
-      }
-
-      setDownloadedUri(result.uri);
-
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(result.uri, {
-          mimeType: 'application/pdf',
-          UTI: 'com.adobe.pdf',
-          dialogTitle: 'Save or Open Your Official Certificate',
-        });
-      } else {
-        Alert.alert('Certificate Saved', `Certificate saved in-app at:\n${result.uri}`);
-      }
+      setDownloadedUri(res.uri || res.filename);
+      Alert.alert(
+        'Certificate Downloaded',
+        `"${res.filename}" has been saved directly to your ${res.locationLabel}.`
+      );
     } catch (err) {
       const msg = err.response?.data?.detail || err.message || 'Unable to download certificate PDF.';
       Alert.alert('Download Failed', msg);

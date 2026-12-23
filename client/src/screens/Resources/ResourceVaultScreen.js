@@ -4,12 +4,11 @@ import {
   Pressable, ActivityIndicator, Alert, Modal, Platform, Keyboard
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
+import { WebView } from 'react-native-webview';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
-import api, { DEFAULT_API_URL, TOKEN_KEY } from '../../api/client';
+import api from '../../api/client';
+import { downloadFileAuthentically } from '../../utils/fileDownloader';
 import { TactileButton } from '../../components/TactileButton';
 import { SelectDropdown } from '../../components/SelectDropdown';
 import { Ionicons } from '@expo/vector-icons';
@@ -97,7 +96,8 @@ export const ResourceVaultScreen = ({ navigation }) => {
       blocks: [],
     });
     try {
-      const res = await api.get(`/resources/past-questions/${pq.id}/preview/`);
+      const themeParam = isDark ? 'dark' : 'light';
+      const res = await api.get(`/resources/past-questions/${pq.id}/preview/?theme=${themeParam}`);
       setViewerDoc({
         kind: 'pq',
         ...res.data,
@@ -121,10 +121,11 @@ export const ResourceVaultScreen = ({ navigation }) => {
       id: curr.id,
       title: curr.title,
       subtitle: `${curr.department_name} (${curr.department_code})`,
-      blocks: [],
+      html: '',
     });
     try {
-      const res = await api.get(`/resources/curricula/${curr.id}/preview/`);
+      const themeParam = isDark ? 'dark' : 'light';
+      const res = await api.get(`/resources/curricula/${curr.id}/preview/?theme=${themeParam}`);
       setViewerDoc({
         kind: 'curriculum',
         ...res.data,
@@ -147,47 +148,32 @@ export const ResourceVaultScreen = ({ navigation }) => {
     const fallbackName = isPq
       ? `${(viewerDoc.course_code || 'ExamPaper').replace(/\s+/g, '_')}.docx`
       : `${viewerDoc.department_code || 'Dept'}_Curriculum.docx`;
-    const filename = (viewerDoc.filename || fallbackName).replace(/[^a-zA-Z0-9._-]/g, '_');
+    const filename = viewerDoc.filename || fallbackName;
 
     try {
       setDownloadingInViewer(true);
+      const res = await downloadFileAuthentically({
+        endpointPath,
+        filename,
+        mimeType: viewerDoc.mime_type,
+      });
 
-      if (Platform.OS === 'web') {
-        const res = await api.get(endpointPath, { responseType: 'blob' });
-        const blobUrl = window.URL.createObjectURL(new Blob([res.data]));
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.setAttribute('download', filename);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(blobUrl);
-      } else {
-        const token = await AsyncStorage.getItem(TOKEN_KEY);
-        const fullUrl = `${DEFAULT_API_URL}${endpointPath}`;
-        const localUri = `${FileSystem.documentDirectory}${filename}`;
-        const result = await FileSystem.downloadAsync(fullUrl, localUri, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-
-        if (result.status !== 200) {
-          throw new Error(`Download returned status ${result.status}`);
-        }
-
-        const canShare = await Sharing.isAvailableAsync();
-        if (canShare) {
-          await Sharing.shareAsync(result.uri, {
-            dialogTitle: `Save or Open ${filename}`,
-          });
-        } else {
-          Alert.alert('Saved In-App', `Saved to ${result.uri}`);
-        }
+      if (res.cancelled) {
+        return;
       }
 
       if (isPq) {
         await refreshProfile();
         fetchResources();
-        Alert.alert('Downloaded (+15 XP)', `${viewerDoc.course_code} saved and +15 Vault XP added!`);
+        Alert.alert(
+          'Download Complete (+15 XP)',
+          `"${res.filename}" has been saved directly to your ${res.locationLabel} and +15 Vault XP was added!`
+        );
+      } else {
+        Alert.alert(
+          'Download Complete',
+          `"${res.filename}" has been saved directly to your ${res.locationLabel}.`
+        );
       }
     } catch (err) {
       Alert.alert('Download Failed', err.response?.data?.detail || err.message || 'Unable to download document.');
@@ -471,53 +457,60 @@ export const ResourceVaultScreen = ({ navigation }) => {
             </Pressable>
             <View style={{ flex: 1 }}>
               <Text style={[styles.viewerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                {viewerDoc?.title || 'Document Viewer'}
+                {viewerDoc?.title || 'Document Reader'}
               </Text>
               <Text style={[styles.viewerSub, { color: theme.textMuted }]} numberOfLines={1}>
                 {viewerDoc?.subtitle || ''}
               </Text>
             </View>
+            {!!viewerDoc?.file_type && (
+              <View style={[styles.fileTypeBadge, { backgroundColor: isDark ? '#006A4E40' : '#E6F4EA' }]}>
+                <Text style={[styles.fileTypeText, { color: theme.primary }]}>
+                  {String(viewerDoc.file_type).toUpperCase()}
+                </Text>
+              </View>
+            )}
           </View>
 
           {viewerLoading ? (
-            <View style={styles.loadingBox}>
+            <View style={styles.readerLoadingWrap}>
               <ActivityIndicator size="large" color={theme.primary} />
               <Text style={[styles.emptyText, { color: theme.textMuted, marginTop: 10 }]}>
-                Loading document inside app...
+                Opening document reader...
               </Text>
             </View>
+          ) : viewerDoc?.html ? (
+            Platform.OS === 'web' ? (
+              <iframe
+                title={viewerDoc.title || 'Document Reader'}
+                srcDoc={viewerDoc.html}
+                style={{ flex: 1, width: '100%', height: '100%', border: 'none' }}
+              />
+            ) : (
+              <WebView
+                originWhitelist={['*']}
+                source={{ html: viewerDoc.html }}
+                style={styles.webView}
+                javaScriptEnabled
+                domStorageEnabled
+                scalesPageToFit
+                builtInZoomControls
+                displayZoomControls={false}
+                startInLoadingState
+                renderLoading={() => (
+                  <View style={styles.readerLoadingWrap}>
+                    <ActivityIndicator size="large" color={theme.primary} />
+                  </View>
+                )}
+              />
+            )
           ) : (
-            <ScrollView contentContainerStyle={styles.viewerBody} showsVerticalScrollIndicator={false}>
-              {viewerDoc?.blocks?.length > 0 ? (
-                viewerDoc.blocks.map((blk, idx) => (
-                  <Text
-                    key={idx}
-                    style={[
-                      blk.type === 'heading'
-                        ? [styles.docHeading, { color: theme.primary }]
-                        : blk.type === 'table_row'
-                        ? [styles.docTableRow, { color: theme.textSecondary, backgroundColor: theme.card, borderColor: theme.cardBorder }]
-                        : [styles.docParagraph, { color: theme.textPrimary }]
-                    ]}
-                  >
-                    {blk.text}
-                  </Text>
-                ))
-              ) : (
-                <View style={styles.emptyBox}>
-                  <Ionicons name="document-text-outline" size={40} color={theme.textMuted} />
-                  <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                    Preview unavailable for this file format. Tap Download below to save and open it.
-                  </Text>
-                </View>
-              )}
-
-              {viewerDoc?.truncated && (
-                <Text style={[styles.truncatedNote, { color: theme.textMuted }]}>
-                  Showing preview excerpt. Download the full document below for complete formatting.
-                </Text>
-              )}
-            </ScrollView>
+            <View style={styles.readerLoadingWrap}>
+              <Ionicons name="document-text-outline" size={40} color={theme.textMuted} />
+              <Text style={[styles.emptyText, { color: theme.textMuted }]}>
+                Preview unavailable for this file. Tap Download below to save it to your device.
+              </Text>
+            </View>
           )}
 
           {/* Download Action Inside the Viewed Page */}
@@ -758,6 +751,27 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     marginTop: 2,
+  },
+  fileTypeBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  fileTypeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
+  webView: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  readerLoadingWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    gap: 10,
   },
   viewerBody: {
     padding: 16,

@@ -12,6 +12,7 @@ from .serializers import (
     DepartmentSerializer, CourseSerializer,
     PastQuestionSerializer, CurriculumDocumentSerializer
 )
+from .reader import build_document_reader_payload, get_mime_type
 from gamification.models import PointTransaction
 from accounts.models import StudentProfile
 from accounts.serializers import DEPT_NAME_TO_CODE
@@ -242,7 +243,17 @@ class PastQuestionPreviewView(APIView):
             raise Http404("Past question not found.")
 
         file_exists = bool(pq.file and os.path.exists(pq.file.path))
+        file_url = request.build_absolute_uri(pq.file.url) if pq.file else None
+        dark_mode = request.query_params.get('theme') == 'dark'
+        title = f"{pq.course.code} — {pq.course.title}"
+        subtitle = f"{pq.course.department.code} • {pq.course.level} • {pq.session} • {pq.semester}"
+
         preview = extract_document_preview(pq.file.path) if file_exists else {'file_type': 'unknown', 'blocks': [], 'truncated': False}
+        reader = (
+            build_document_reader_payload(pq.file.path, title=title, subtitle=subtitle, file_url=file_url, dark=dark_mode)
+            if file_exists
+            else {'file_type': 'unknown', 'mime_type': 'application/octet-stream', 'html': ''}
+        )
 
         return Response({
             'id': pq.id,
@@ -256,8 +267,10 @@ class PastQuestionPreviewView(APIView):
             'exam_type': pq.exam_type,
             'download_count': pq.download_count,
             'filename': os.path.basename(pq.file.name) if pq.file else None,
-            'file_url': request.build_absolute_uri(pq.file.url) if pq.file else None,
-            'file_type': preview['file_type'],
+            'file_url': file_url,
+            'file_type': reader['file_type'],
+            'mime_type': reader['mime_type'],
+            'html': reader['html'],
             'blocks': preview['blocks'],
             'truncated': preview['truncated'],
         }, status=status.HTTP_200_OK)
@@ -307,7 +320,16 @@ class CurriculumPreviewView(APIView):
                 }, status=status.HTTP_403_FORBIDDEN)
 
         file_exists = bool(curr.file and os.path.exists(curr.file.path))
+        file_url = request.build_absolute_uri(curr.file.url) if curr.file else None
+        dark_mode = request.query_params.get('theme') == 'dark'
+        subtitle = f"{curr.department.name} ({curr.department.code})"
+
         preview = extract_document_preview(curr.file.path, max_blocks=220) if file_exists else {'file_type': 'unknown', 'blocks': [], 'truncated': False}
+        reader = (
+            build_document_reader_payload(curr.file.path, title=curr.title, subtitle=subtitle, file_url=file_url, dark=dark_mode)
+            if file_exists
+            else {'file_type': 'unknown', 'mime_type': 'application/octet-stream', 'html': ''}
+        )
 
         return Response({
             'id': curr.id,
@@ -315,8 +337,10 @@ class CurriculumPreviewView(APIView):
             'department_code': curr.department.code,
             'department_name': curr.department.name,
             'filename': os.path.basename(curr.file.name) if curr.file else None,
-            'file_url': request.build_absolute_uri(curr.file.url) if curr.file else None,
-            'file_type': preview['file_type'],
+            'file_url': file_url,
+            'file_type': reader['file_type'],
+            'mime_type': reader['mime_type'],
+            'html': reader['html'],
             'blocks': preview['blocks'],
             'truncated': preview['truncated'],
         }, status=status.HTTP_200_OK)
