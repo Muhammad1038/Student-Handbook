@@ -100,7 +100,7 @@ class UpgradeMatricView(APIView):
                 'is_upgraded': True
             }, status=status.HTTP_200_OK)
 
-        serializer = UpgradeMatricSerializer(data=request.data)
+        serializer = UpgradeMatricSerializer(data=request.data, context={'student': student})
         serializer.is_valid(raise_exception=True)
         new_matric = serializer.validated_data['matric_number']
 
@@ -125,18 +125,18 @@ class UpgradeMatricView(APIView):
         student.total_xp += 50
         student.save(update_fields=['total_xp'])
 
-        # Check if Module 2 was completed while on temporary ID -> If so, unlock Module 3 now!
-        mod2 = Module.objects.filter(order=2, is_published=True).first()
-        mod3_unlocked = False
-        if mod2:
-            p2 = StudentProgress.objects.filter(student=student, module=mod2, is_completed=True).first()
-            if p2:
-                mod3 = Module.objects.filter(order=3, is_published=True).first()
-                if mod3:
-                    p3, _ = StudentProgress.objects.get_or_create(student=student, module=mod3)
-                    p3.is_unlocked = True
-                    p3.save()
-                    mod3_unlocked = True
+        # Check if Module 3 was completed while on temporary ID -> If so, unlock Module 4 now!
+        mod3 = Module.objects.filter(order=3, is_published=True).first()
+        mod4_unlocked = False
+        if mod3:
+            p3 = StudentProgress.objects.filter(student=student, module=mod3, is_completed=True).first()
+            if p3:
+                mod4 = Module.objects.filter(order=4, is_published=True).first()
+                if mod4:
+                    p4, _ = StudentProgress.objects.get_or_create(student=student, module=mod4)
+                    p4.is_unlocked = True
+                    p4.save()
+                    mod4_unlocked = True
 
         # Refresh tokens
         refresh = RefreshToken.for_user(user)
@@ -146,7 +146,7 @@ class UpgradeMatricView(APIView):
             'old_identifier': old_identifier,
             'new_identifier': new_matric,
             'xp_awarded': 50,
-            'module_3_unlocked': mod3_unlocked,
+            'module_4_unlocked': mod4_unlocked,
             'student_profile': StudentProfileSerializer(student).data,
             'tokens': {
                 'refresh': str(refresh),

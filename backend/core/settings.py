@@ -40,6 +40,12 @@ PUBLIC_VERIFY_BASE_URL = os.environ.get(
     'https://handbook.nuk.edu.ng'
 ).rstrip('/')
 
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', PUBLIC_VERIFY_BASE_URL).split(',')
+    if o.strip().startswith(('http://', 'https://'))
+]
+
 # Application definition
 INSTALLED_APPS = [
     'django.contrib.admin',

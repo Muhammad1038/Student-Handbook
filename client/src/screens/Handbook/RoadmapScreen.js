@@ -72,7 +72,7 @@ export const RoadmapScreen = ({ navigation }) => {
       setNewMatricNumber('');
       Alert.alert(
         'Congratulations! 🎓',
-        `${res.message}\n\n+50 XP Milestone bonus awarded! Module 3 (Examination Regulations) is now unlocked!`
+        `${res.message}\n\n+50 XP Milestone bonus awarded! Module 4 is now unlocked!`
       );
       loadData();
     } catch (err) {
@@ -170,7 +170,7 @@ export const RoadmapScreen = ({ navigation }) => {
                   Matriculation Upgrade Required
                 </Text>
                 <Text style={[styles.upgradeBannerDesc, { color: theme.textSecondary }]}>
-                  Link your official matric number to unlock Module 3 and certification.
+                  Link your official matric number to unlock Module 4 and certification.
                 </Text>
               </View>
             </View>
@@ -221,7 +221,7 @@ export const RoadmapScreen = ({ navigation }) => {
                 Link Official Matric Number
               </Text>
               <Text style={[styles.modalDesc, { color: theme.textSecondary }]}>
-                Northwest University issues certificates strictly to verified matriculation numbers. Updating will unlock Module 3 immediately!
+                Northwest University issues certificates strictly to verified matriculation numbers. Updating will unlock Module 4 immediately!
               </Text>
             </View>
 
@@ -243,7 +243,7 @@ export const RoadmapScreen = ({ navigation }) => {
             </View>
 
             <TactileButton
-              title={upgrading ? 'Upgrading...' : 'Verify & Unlock Module 3 🎓'}
+              title={upgrading ? 'Upgrading...' : 'Verify & Unlock Module 4 🎓'}
               onPress={handleExecuteUpgrade}
               disabled={upgrading}
               style={{ marginTop: 8 }}

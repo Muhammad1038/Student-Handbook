@@ -12,6 +12,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "ng.edu.nuk.handbooknuk",
       "adaptiveIcon": {
         "backgroundColor": "#00503A"
       }

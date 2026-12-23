@@ -29,6 +29,15 @@ export const RegisterScreen = ({ navigation }) => {
   const [password, setPassword] = useState('Password123!');
   const [loading, setLoading] = useState(false);
 
+  const DEPT_CODE_TO_NAME = {
+    SEN: 'Software Engineering',
+    CSC: 'Computer Science',
+    CYB: 'Cybersecurity',
+    ICT: 'Information and Communication Technology',
+  };
+  const MATRIC_REGEX = /^UG\d{2}(SEN|CSC|CYB|ICT)\d{4}$/;
+  const TEMP_ID_REGEX = /^\d{12}[A-Z]{2}$/;
+
   const departments = [
     'Software Engineering',
     'Computer Science',
@@ -38,6 +47,17 @@ export const RegisterScreen = ({ navigation }) => {
 
   const levels = ['100L', '200L', '300L', '400L', 'Spill-Over'];
 
+  const handleIdentifierChange = (text) => {
+    const cleaned = text.toUpperCase();
+    setIdentifier(cleaned);
+    if (idType === 'MATRIC') {
+      const codeMatch = cleaned.match(/^UG\d{2}(SEN|CSC|CYB|ICT)/);
+      if (codeMatch && DEPT_CODE_TO_NAME[codeMatch[1]]) {
+        setDepartment(DEPT_CODE_TO_NAME[codeMatch[1]]);
+      }
+    }
+  };
+
   const handleIdTypeChange = (type) => {
     setIdType(type);
     if (type === 'TEMP_ID') {
@@ -45,21 +65,50 @@ export const RegisterScreen = ({ navigation }) => {
       setLevel('100L');
     } else {
       setIdentifier('UG22SEN1031');
+      setDepartment('Software Engineering');
       setLevel('200L');
     }
   };
 
   const handleRegister = async () => {
-    if (!identifier.trim() || !fullName.trim() || !password.trim()) {
+    const normalizedId = identifier.trim().toUpperCase();
+    if (!normalizedId || !fullName.trim() || !password.trim()) {
       Alert.alert('Required Fields', 'Please complete all required fields.');
       return;
+    }
+
+    if (idType === 'TEMP_ID' && !TEMP_ID_REGEX.test(normalizedId)) {
+      Alert.alert(
+        'Invalid JAMB Number',
+        'Expected 12 digits followed by 2 letters (e.g., 202652587398JA).'
+      );
+      return;
+    }
+
+    if (idType === 'MATRIC') {
+      const m = normalizedId.match(MATRIC_REGEX);
+      if (!m) {
+        Alert.alert(
+          'Invalid Matriculation Number',
+          'Expected format like UG22SEN1031, UG22CSC1031, UG22CYB1031, or UG22ICT1031.'
+        );
+        return;
+      }
+      const expectedDept = DEPT_CODE_TO_NAME[m[1]];
+      if (expectedDept !== department) {
+        Alert.alert(
+          'Department Mismatch',
+          `Registration number ${normalizedId} belongs to ${expectedDept}, not ${department}.`
+        );
+        return;
+      }
     }
 
     try {
       setLoading(true);
       await register({
         id_type: idType,
-        identifier: identifier.trim(),
+        identifier: normalizedId,
         full_name: fullName.trim(),
         department,
         level,
@@ -158,10 +207,10 @@ export const RegisterScreen = ({ navigation }) => {
               </Text>
               <TextInput
                 value={identifier}
-                onChangeText={setIdentifier}
+                onChangeText={handleIdentifierChange}
                 placeholder={idType === 'TEMP_ID' ? 'e.g. 202652587398JA' : 'e.g. UG22SEN1031'}
                 placeholderTextColor={theme.textMuted}
-                autoCapitalize="none"
+                autoCapitalize="characters"
                 style={[
                   styles.input,
                   { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.textPrimary }

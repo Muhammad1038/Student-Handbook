@@ -30,8 +30,8 @@ const FALLBACK_API_URL = Platform.select({
 });
 
 export const DEFAULT_API_URL = (
-  getExpoHostUrl() ||
   process.env.EXPO_PUBLIC_API_URL ||
+  getExpoHostUrl() ||
   FALLBACK_API_URL
 ).replace(/\/+$/, '');
 

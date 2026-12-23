@@ -32,12 +32,12 @@ class ModuleDetailView(generics.RetrieveAPIView):
         if not student:
             return Response({'error': 'Student profile required.'}, status=status.HTTP_403_FORBIDDEN)
 
-        # STRICT GATING: Temporary ID cannot progress past Module 2!
-        if module.order > 2 and student.id_type == StudentProfile.IdType.TEMP_ID:
+        # STRICT GATING: Temporary ID cannot progress past Module 3!
+        if module.order > 3 and student.id_type == StudentProfile.IdType.TEMP_ID:
             return Response({
                 'error': 'Official Matriculation Number Required',
                 'code': 'MATRIC_UPGRADE_REQUIRED',
-                'detail': 'You have completed the orientation introductory modules on your Temporary ID. To unlock Module 3 (Examination Regulations) and continue your Handbook Quest, please update your profile with your official Northwest University Matriculation Number.'
+                'detail': 'You have completed orientation Modules 1–3 on your Temporary ID. To unlock Module 4 and continue your Handbook Quest, please update your profile with your official Northwest University Matriculation Number.'
             }, status=status.HTTP_403_FORBIDDEN)
 
         # Module 1 is always unlocked; other modules require is_unlocked=True in StudentProgress
@@ -69,8 +69,8 @@ class QuizDetailView(generics.RetrieveAPIView):
         if not student:
             return None
 
-        # Check Temporary ID block on Module 3+
-        if module.order > 2 and student.id_type == StudentProfile.IdType.TEMP_ID:
+        # Check Temporary ID block on Module 4+
+        if module.order > 3 and student.id_type == StudentProfile.IdType.TEMP_ID:
             return None
 
         # Verify module is unlocked
@@ -87,11 +87,11 @@ class QuizDetailView(generics.RetrieveAPIView):
             student = getattr(request.user, 'student_profile', None)
             module_id = self.kwargs.get('module_id')
             mod = Module.objects.filter(id=module_id).first()
-            if mod and mod.order > 2 and student and student.id_type == StudentProfile.IdType.TEMP_ID:
+            if mod and mod.order > 3 and student and student.id_type == StudentProfile.IdType.TEMP_ID:
                 return Response({
                     'error': 'Official Matriculation Number Required',
                     'code': 'MATRIC_UPGRADE_REQUIRED',
-                    'detail': 'Module 3 quiz is locked until you link your official Northwest University Matriculation Number.'
+                    'detail': 'Module 4+ quizzes are locked until you link your official Northwest University Matriculation Number.'
                 }, status=status.HTTP_403_FORBIDDEN)
 
             return Response({
@@ -120,11 +120,11 @@ class QuizAnswerCheckView(APIView):
         except (Module.DoesNotExist, Quiz.DoesNotExist):
             return Response({'error': 'Module or quiz not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        if module.order > 2 and student.id_type == StudentProfile.IdType.TEMP_ID:
+        if module.order > 3 and student.id_type == StudentProfile.IdType.TEMP_ID:
             return Response({
                 'error': 'Official Matriculation Number Required',
                 'code': 'MATRIC_UPGRADE_REQUIRED',
-                'detail': 'Module 3+ quiz is locked until you link your official Matriculation Number.'
+                'detail': 'Module 4+ quizzes are locked until you link your official Matriculation Number.'
             }, status=status.HTTP_403_FORBIDDEN)
 
         if module.order > 1:
@@ -178,12 +178,12 @@ class QuizSubmitView(APIView):
         except (Module.DoesNotExist, Quiz.DoesNotExist):
             return Response({'error': 'Module or quiz not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Block quiz submission for Module 3+ if still on Temporary ID
-        if module.order > 2 and student.id_type == StudentProfile.IdType.TEMP_ID:
+        # Block quiz submission for Module 4+ if still on Temporary ID
+        if module.order > 3 and student.id_type == StudentProfile.IdType.TEMP_ID:
             return Response({
                 'error': 'Official Matriculation Number Required',
                 'code': 'MATRIC_UPGRADE_REQUIRED',
-                'detail': 'You cannot take Module 3 quiz on a Temporary ID. Please link your official Northwest University Matriculation Number to proceed.'
+                'detail': 'You cannot take Module 4+ quizzes on a Temporary ID. Please link your official Northwest University Matriculation Number to proceed.'
             }, status=status.HTTP_403_FORBIDDEN)
 
         # Verify module is unlocked
@@ -261,11 +261,11 @@ class QuizSubmitView(APIView):
                     reason=f"First-attempt mastery bonus on {module.title}!"
                 )
 
-            # GATING DECISION: Does the student have a Matric Number to unlock Module 3?
-            if module.order == 2 and student.id_type == StudentProfile.IdType.TEMP_ID:
+            # GATING DECISION: Does the student have a Matric Number to unlock Module 4?
+            if module.order == 3 and student.id_type == StudentProfile.IdType.TEMP_ID:
                 requires_matric_upgrade = True
                 next_module_unlocked = False
-                feedback_message = "Module 2 completed! Orientation Phase 1 is accomplished. To unlock Module 3 (Examination Regulations) and qualify for certification, please update your profile with your official Northwest University Matriculation Number."
+                feedback_message = "Module 3 completed! Orientation Phase 1 (Modules 1–3) is accomplished. To unlock Module 4 and qualify for certification, please update your profile with your official Northwest University Matriculation Number."
             else:
                 # Unlock Next Module in sequence
                 next_mod = Module.objects.filter(order=module.order + 1, is_published=True).first()

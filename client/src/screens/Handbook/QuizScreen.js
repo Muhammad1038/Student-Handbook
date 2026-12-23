@@ -458,7 +458,7 @@ export const QuizScreen = ({ route, navigation }) => {
                       Orientation Phase 1 Complete
                     </Text>
                     <Text style={[styles.matricPromptDesc, { color: theme.textSecondary }]}>
-                      Modules 1 & 2 are complete. Link your official Matriculation Number to unlock Module 3 and beyond.
+                      Modules 1–3 are complete. Link your official Matriculation Number to unlock Module 4 and beyond.
                     </Text>
                   </View>
                 ) : (

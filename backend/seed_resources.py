@@ -2,12 +2,50 @@ import os
 import re
 import shutil
 import django
+import docx
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
 django.setup()
 
 from django.conf import settings
 from resources.models import Department, Course, PastQuestion, CurriculumDocument
+
+
+MARKING_SCHEME_FILENAME_PATTERNS = [
+    r'marking',
+    r'mark[\s_-]?scheme',
+    r'(?:^|[\s_-])ms(?:[\s_.-]|\d|$)',
+    r'solution',
+    r'answer[\s_-]?key',
+    r'model[\s_-]?answer',
+]
+MARKING_SCHEME_CONTENT_KEYWORDS = [
+    'marking scheme',
+    'mark scheme',
+    'model answer',
+    'suggested answer',
+    'answer key',
+]
+
+
+def is_marking_scheme_file(fpath, fname):
+    """Returns True if a file is or contains a sensitive exam marking scheme."""
+    fl = fname.lower()
+    if any(re.search(pat, fl) for pat in MARKING_SCHEME_FILENAME_PATTERNS):
+        return True
+    if fpath and os.path.exists(fpath) and fl.endswith('.docx'):
+        try:
+            d = docx.Document(fpath)
+            chunks = [p.text for p in d.paragraphs]
+            for t in d.tables:
+                for row in t.rows:
+                    chunks.extend(c.text for c in row.cells)
+            text = ' '.join(chunks).lower()
+            if any(kw in text for kw in MARKING_SCHEME_CONTENT_KEYWORDS):
+                return True
+        except Exception:
+            pass
+    return False
 
 def seed_comprehensive_resources():
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,14 +62,33 @@ def seed_comprehensive_resources():
     dept_cyb = Department.objects.get(code='CYB')
     dept_ict = Department.objects.get(code='ICT')
 
-    print("Recursively scanning Past Qs directory for real university exam files...")
+    print("Removing any sensitive marking-scheme past questions from database & media...")
+    removed_ms = 0
+    for pq in list(PastQuestion.objects.all()):
+        fname = os.path.basename(pq.file.name) if pq.file else ''
+        fpath = pq.file.path if pq.file and os.path.exists(pq.file.path) else None
+        if pq.exam_type == 'Marking Scheme' or is_marking_scheme_file(fpath, fname):
+            if fpath and os.path.exists(fpath):
+                try:
+                    os.remove(fpath)
+                except OSError:
+                    pass
+            pq.delete()
+            removed_ms += 1
+    print(f"Removed {removed_ms} marking-scheme record(s).")
+
+    print("Recursively scanning Past Qs directory for clean university exam papers...")
     # Walk all files in Past Qs
     added_count = 0
+    skipped_ms = 0
     for root, dirs, files in os.walk(past_qs_dir):
         for fname in files:
             if fname.startswith('~$'):
                 continue
             fpath = os.path.join(root, fname)
+            if is_marking_scheme_file(fpath, fname):
+                skipped_ms += 1
+                continue
 
             # Determine department
             dept = dept_ict
@@ -80,11 +137,9 @@ def seed_comprehensive_resources():
                 print(f"Error copying {fname}: {e}")
                 continue
 
-            # Identify Exam Type
+            # Identify Exam Type (marking schemes are already excluded above)
             exam_type = 'Final Examination'
-            if 'marking' in fname.lower() or 'ms' in fname.lower():
-                exam_type = 'Marking Scheme'
-            elif 'mcq' in fname.lower():
+            if 'mcq' in fname.lower():
                 exam_type = 'MCQ Paper'
             elif 'type b' in fname.lower():
                 exam_type = 'Type B Exam'
@@ -104,7 +159,7 @@ def seed_comprehensive_resources():
             )
             added_count += 1
 
-    print(f"Successfully processed and catalogued {added_count} real exam documents from Past Qs!")
+    print(f"Catalogued {added_count} clean exam papers (ignored {skipped_ms} marking-scheme files). Total clean PQs in DB: {PastQuestion.objects.count()}")
 
     # Seed Curricula
     print("\nVerifying Department Curricula from workspace...")

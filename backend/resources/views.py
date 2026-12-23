@@ -1,5 +1,7 @@
 import os
+import re
 import mimetypes
+import docx
 from django.db.models import Q, F
 from django.http import FileResponse, Http404
 from rest_framework import generics, permissions, status
@@ -11,6 +13,75 @@ from .serializers import (
     PastQuestionSerializer, CurriculumDocumentSerializer
 )
 from gamification.models import PointTransaction
+from accounts.serializers import DEPT_NAME_TO_CODE
+
+
+def extract_document_preview(file_path, max_blocks=160):
+    """
+    Extracts readable preview blocks from .docx / .doc / .pdf files for in-app viewing.
+    """
+    ext = os.path.splitext(file_path)[1].lower()
+    if ext == '.docx':
+        blocks = []
+        try:
+            d = docx.Document(file_path)
+            for p in d.paragraphs:
+                txt = p.text.strip()
+                if not txt:
+                    continue
+                is_heading = 'heading' in (p.style.name or '').lower() or (len(txt) <= 80 and txt.isupper())
+                blocks.append({'type': 'heading' if is_heading else 'paragraph', 'text': txt})
+                if len(blocks) >= max_blocks:
+                    break
+            if len(blocks) < max_blocks:
+                for t in d.tables:
+                    for row in t.rows:
+                        row_txt = ' | '.join(c.text.strip().replace('\n', ' ') for c in row.cells if c.text.strip())
+                        if row_txt:
+                            blocks.append({'type': 'table_row', 'text': row_txt})
+                            if len(blocks) >= max_blocks:
+                                break
+                    if len(blocks) >= max_blocks:
+                        break
+        except Exception:
+            return {'file_type': 'docx', 'blocks': [], 'truncated': False}
+        return {'file_type': 'docx', 'blocks': blocks, 'truncated': len(blocks) >= max_blocks}
+
+    if ext == '.pdf':
+        return {
+            'file_type': 'pdf',
+            'blocks': [
+                {
+                    'type': 'paragraph',
+                    'text': 'This past question is stored as a formatted PDF document. Tap Download below to save and view the full PDF on your device.'
+                }
+            ],
+            'truncated': False,
+        }
+
+    if ext == '.doc':
+        # Extract printable ASCII/UTF-8 text runs from legacy binary .doc files
+        blocks = []
+        try:
+            raw = open(file_path, 'rb').read()
+            runs = re.findall(rb'[A-Za-z0-9][A-Za-z0-9 ,.;:()/\-\?\'"\n]{15,}', raw)
+            seen = set()
+            for r in runs:
+                txt = r.decode('latin-1', errors='ignore').strip()
+                txt = re.sub(r'\s+', ' ', txt)
+                if len(txt) < 18 or txt in seen:
+                    continue
+                if any(noise in txt for noise in ('Microsoft', 'Normal.dot', 'Times New Roman', 'Calibri', 'Word.Document', 'Root Entry')):
+                    continue
+                seen.add(txt)
+                blocks.append({'type': 'paragraph', 'text': txt})
+                if len(blocks) >= 80:
+                    break
+        except Exception:
+            pass
+        return {'file_type': 'doc', 'blocks': blocks, 'truncated': len(blocks) >= 80}
+
+    return {'file_type': ext.lstrip('.') or 'file', 'blocks': [], 'truncated': False}
 
 class DepartmentListView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -139,13 +210,120 @@ class PastQuestionDownloadView(APIView):
         return response
 
 
+class PastQuestionPreviewView(APIView):
+    """Returns in-app readable preview content for a Past Question document."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            pq = PastQuestion.objects.select_related('course', 'course__department').get(pk=pk)
+        except PastQuestion.DoesNotExist:
+            raise Http404("Past question not found.")
+
+        file_exists = bool(pq.file and os.path.exists(pq.file.path))
+        preview = extract_document_preview(pq.file.path) if file_exists else {'file_type': 'unknown', 'blocks': [], 'truncated': False}
+
+        return Response({
+            'id': pq.id,
+            'course_code': pq.course.code,
+            'course_title': pq.course.title,
+            'department_code': pq.course.department.code,
+            'department_name': pq.course.department.name,
+            'level': pq.course.level,
+            'session': pq.session,
+            'semester': pq.semester,
+            'exam_type': pq.exam_type,
+            'download_count': pq.download_count,
+            'filename': os.path.basename(pq.file.name) if pq.file else None,
+            'file_url': request.build_absolute_uri(pq.file.url) if pq.file else None,
+            'file_type': preview['file_type'],
+            'blocks': preview['blocks'],
+            'truncated': preview['truncated'],
+        }, status=status.HTTP_200_OK)
+
+
 class CurriculumDocumentListView(generics.ListAPIView):
+    """
+    Returns curriculum documents strictly scoped to the logged-in student's own department.
+    Staff/Admins may view all departments or filter via ?dept=.
+    """
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = CurriculumDocumentSerializer
 
     def get_queryset(self):
         queryset = CurriculumDocument.objects.select_related('department').all().order_by('department__code')
+        student = getattr(self.request.user, 'student_profile', None)
+
+        if student:
+            dept_code = DEPT_NAME_TO_CODE.get(student.department)
+            if dept_code:
+                return queryset.filter(department__code__iexact=dept_code)
+            return queryset.filter(department__name__iexact=student.department)
+
         dept = self.request.query_params.get('dept')
         if dept:
             queryset = queryset.filter(department__code__iexact=dept)
         return queryset
+
+
+class CurriculumPreviewView(APIView):
+    """Returns in-app readable preview content for the student's own department curriculum."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            curr = CurriculumDocument.objects.select_related('department').get(pk=pk)
+        except CurriculumDocument.DoesNotExist:
+            raise Http404("Curriculum document not found.")
+
+        student = getattr(request.user, 'student_profile', None)
+        if student and not request.user.is_staff:
+            expected_code = DEPT_NAME_TO_CODE.get(student.department)
+            if expected_code and curr.department.code.upper() != expected_code:
+                return Response({
+                    'error': 'Department Access Restricted',
+                    'detail': f'Curriculum view is restricted to your registered department ({student.department}).'
+                }, status=status.HTTP_403_FORBIDDEN)
+
+        file_exists = bool(curr.file and os.path.exists(curr.file.path))
+        preview = extract_document_preview(curr.file.path, max_blocks=220) if file_exists else {'file_type': 'unknown', 'blocks': [], 'truncated': False}
+
+        return Response({
+            'id': curr.id,
+            'title': curr.title,
+            'department_code': curr.department.code,
+            'department_name': curr.department.name,
+            'filename': os.path.basename(curr.file.name) if curr.file else None,
+            'file_url': request.build_absolute_uri(curr.file.url) if curr.file else None,
+            'file_type': preview['file_type'],
+            'blocks': preview['blocks'],
+            'truncated': preview['truncated'],
+        }, status=status.HTTP_200_OK)
+
+
+class CurriculumDownloadView(APIView):
+    """Streams the student's own department curriculum file with attachment headers."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            curr = CurriculumDocument.objects.select_related('department').get(pk=pk)
+        except CurriculumDocument.DoesNotExist:
+            raise Http404("Curriculum document not found.")
+
+        student = getattr(request.user, 'student_profile', None)
+        if student and not request.user.is_staff:
+            expected_code = DEPT_NAME_TO_CODE.get(student.department)
+            if expected_code and curr.department.code.upper() != expected_code:
+                return Response({
+                    'error': 'Department Access Restricted',
+                    'detail': f'Curriculum download is restricted to your registered department ({student.department}).'
+                }, status=status.HTTP_403_FORBIDDEN)
+
+        if not curr.file or not os.path.exists(curr.file.path):
+            raise Http404("Curriculum file missing.")
+
+        content_type = PastQuestionDownloadView().get_content_type(curr.file.path)
+        response = FileResponse(open(curr.file.path, 'rb'), content_type=content_type)
+        response['Content-Disposition'] = f'attachment; filename="{os.path.basename(curr.file.name)}"'
+        return response

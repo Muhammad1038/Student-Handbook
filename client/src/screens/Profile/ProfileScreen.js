@@ -48,7 +48,7 @@ export const ProfileScreen = ({ navigation }) => {
       setNewMatricNumber('');
       Alert.alert(
         'Matriculation Upgraded! 🎓',
-        `${res.message}\n\n+50 XP Milestone added to your profile! Module 3 is now unlocked on your Roadmap.`
+        `${res.message}\n\n+50 XP Milestone added to your profile! Module 4 is now unlocked on your Roadmap.`
       );
       await refreshProfile();
       fetchBadges();
@@ -119,7 +119,7 @@ export const ProfileScreen = ({ navigation }) => {
                   Link Official Matric Number
                 </Text>
                 <Text style={[styles.matricCardSub, { color: theme.textSecondary }]}>
-                  Link your school matriculation number to unlock Module 3 and certification.
+                  Link your school matriculation number to unlock Module 4 and certification.
                 </Text>
               </View>
             </View>
@@ -247,7 +247,7 @@ export const ProfileScreen = ({ navigation }) => {
               Enter Official Matriculation Number
             </Text>
             <Text style={[styles.modalDesc, { color: theme.textSecondary }]}>
-              Enter your assigned Northwest University registration number to permanently verify your account and unlock Module 3.
+              Enter your assigned Northwest University registration number to permanently verify your account and unlock Module 4.
             </Text>
 
             <TextInput

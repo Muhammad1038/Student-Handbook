@@ -62,13 +62,13 @@ class ModuleListSerializer(serializers.ModelSerializer):
         student = self._get_student()
         if not student:
             return False
-        # If student is still on Temporary ID and this is Module 3 or higher
-        return (student.id_type == StudentProfile.IdType.TEMP_ID and obj.order > 2)
+        # If student is still on Temporary ID and this is Module 4 or higher
+        return (student.id_type == StudentProfile.IdType.TEMP_ID and obj.order > 3)
 
     def get_is_unlocked(self, obj):
         student = self._get_student()
-        # If on Temp ID, Module 3+ is strictly locked until matric upgrade
-        if student and student.id_type == StudentProfile.IdType.TEMP_ID and obj.order > 2:
+        # If on Temp ID, Module 4+ is strictly locked until matric upgrade
+        if student and student.id_type == StudentProfile.IdType.TEMP_ID and obj.order > 3:
             return False
 
         # Module 1 is always unlocked for any valid student

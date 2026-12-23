@@ -128,20 +128,25 @@ has_first_step = any(b['code'] == 'FIRST_STEP' for b in earned_badges)
 assert has_first_step, "Student should have earned FIRST_STEP badge"
 print(f"  -> Total XP: {profile_data['total_xp']} | Badges Earned: {[b['name'] for b in earned_badges]}")
 
-# STEP 5: Pass Module 2 (Academic Regulations)
-print("\n[Step 5] Taking Module 2 Quiz...")
+# STEP 5: Pass Modules 2 & 3 on Temporary ID (Orientation Phase 1)
+print("\n[Step 5] Taking Module 2 & Module 3 Quizzes on Temporary ID...")
 quiz2 = Quiz.objects.get(module__order=2)
 pass_answers2 = [{"question_id": q.id, "selected_option_id": q.options.filter(is_correct=True).first().id} for q in quiz2.questions.all()]
 res = client.post(f'/api/v1/handbook/modules/{quiz2.module.id}/quiz/submit/', {"answers": pass_answers2}, format='json')
-assert res.status_code == 200
-assert res.data['passed'] == True
+assert res.status_code == 200 and res.data['passed'] == True
 print(f"  -> Module 2 passed with {res.data['score_percent']}%")
 
-# STEP 6: Verify Temporary ID Ceiling Gate at Module 3!
-print("\n[Step 6] Testing Institutional Temporary ID Ceiling at Module 3...")
-m3 = Module.objects.get(order=3)
-res = client.get(f'/api/v1/handbook/modules/{m3.id}/')
-assert res.status_code == 403, "Module 3 must return 403 Forbidden for Temporary ID!"
+quiz3 = Quiz.objects.get(module__order=3)
+pass_answers3 = [{"question_id": q.id, "selected_option_id": q.options.filter(is_correct=True).first().id} for q in quiz3.questions.all()]
+res = client.post(f'/api/v1/handbook/modules/{quiz3.module.id}/quiz/submit/', {"answers": pass_answers3}, format='json')
+assert res.status_code == 200 and res.data['passed'] == True
+print(f"  -> Module 3 passed with {res.data['score_percent']}%")
+
+# STEP 6: Verify Temporary ID Ceiling Gate at Module 4!
+print("\n[Step 6] Testing Institutional Temporary ID Ceiling at Module 4...")
+m4 = Module.objects.get(order=4)
+res = client.get(f'/api/v1/handbook/modules/{m4.id}/')
+assert res.status_code == 403, "Module 4 must return 403 Forbidden for Temporary ID!"
 assert res.data.get('code') == 'MATRIC_UPGRADE_REQUIRED', f"Expected MATRIC_UPGRADE_REQUIRED, got {res.data}"
 print(f"  -> Ceiling Gate Verified! HTTP 403 Forbidden: {res.data['detail']}")
 
@@ -154,18 +159,10 @@ print(f"  -> Upgrade Successful: {res.data['message']}")
 new_access = res.data['tokens']['access']
 client.credentials(HTTP_AUTHORIZATION=f'Bearer {new_access}')
 
-# Verify Module 3 is now unlocked
-res = client.get(f'/api/v1/handbook/modules/{m3.id}/')
-assert res.status_code == 200, "Module 3 should now be accessible!"
-print(f"  -> Module 3 is now UNLOCKED! Title: '{res.data['title']}'")
-
-# STEP 8: Pass Module 3 with 100% (Earn EXAM_ACE Badge)
-print("\n[Step 8] Passing Module 3 with 100% mastery...")
-quiz3 = Quiz.objects.get(module__order=3)
-pass_answers3 = [{"question_id": q.id, "selected_option_id": q.options.filter(is_correct=True).first().id} for q in quiz3.questions.all()]
-res = client.post(f'/api/v1/handbook/modules/{quiz3.module.id}/quiz/submit/', {"answers": pass_answers3}, format='json')
-assert res.status_code == 200
-assert res.data['passed'] == True
+# Verify Module 4 is now unlocked
+res = client.get(f'/api/v1/handbook/modules/{m4.id}/')
+assert res.status_code == 200, "Module 4 should now be accessible!"
+print(f"  -> Module 4 is now UNLOCKED! Title: '{res.data['title']}'")
 
 # STEP 9: Pass Modules 4..15 to reach 100% Handbook Completion
 total_modules = Module.objects.filter(is_published=True).count()
