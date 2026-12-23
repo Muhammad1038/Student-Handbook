@@ -12,9 +12,10 @@ import api, { DEFAULT_API_URL, TOKEN_KEY } from '../../api/client';
 import { TactileButton } from '../../components/TactileButton';
 import { Ionicons } from '@expo/vector-icons';
 
-export const ResourceVaultScreen = () => {
+export const ResourceVaultScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
   const { studentProfile, refreshProfile } = useAuth();
+  const isTempId = studentProfile?.id_type === 'TEMP_ID';
 
   const [selectedDept, setSelectedDept] = useState('SEN');
   const [selectedLevel, setSelectedLevel] = useState('All');
@@ -41,6 +42,7 @@ export const ResourceVaultScreen = () => {
   const levels = ['All', '100L', '200L', '300L', '400L'];
 
   const fetchResources = useCallback(async () => {
+    if (isTempId) return;
     try {
       setLoading(true);
       if (activeTab === 'past_questions') {
@@ -65,8 +67,10 @@ export const ResourceVaultScreen = () => {
   }, [activeTab, selectedDept, selectedLevel, searchQuery]);
 
   useEffect(() => {
-    fetchResources();
-  }, [fetchResources]);
+    if (!isTempId) {
+      fetchResources();
+    }
+  }, [fetchResources, isTempId]);
 
   const handleOpenPqInApp = async (pq) => {
     setViewerVisible(true);
@@ -176,6 +180,41 @@ export const ResourceVaultScreen = () => {
       setDownloadingInViewer(false);
     }
   };
+
+  if (isTempId) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.surface }]}>
+        <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+          <View>
+            <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Resource Vault</Text>
+            <Text style={[styles.screenSub, { color: theme.textMuted }]}>
+              Faculty of Computing
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.lockedWrap}>
+          <View style={[styles.lockedCard, { backgroundColor: theme.card, borderColor: theme.secondary }]}>
+            <View style={[styles.lockedIconCircle, { backgroundColor: isDark ? '#432100' : '#FEF3C7' }]}>
+              <Ionicons name="lock-closed" size={32} color={theme.secondary} />
+            </View>
+            <Text style={[styles.lockedTitle, { color: theme.textPrimary }]}>
+              Official Matric Number Required
+            </Text>
+            <Text style={[styles.lockedDesc, { color: theme.textSecondary }]}>
+              Past Questions, Course Descriptions, and Department Curricula are restricted to verified matriculated students. Link your school registration number to unlock full access.
+            </Text>
+            <TactileButton
+              title="Link Matric Number (+50 XP)"
+              variant="secondary"
+              onPress={() => navigation.navigate('ProfileTab')}
+              style={{ marginTop: 16, width: '100%' }}
+            />
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
@@ -750,6 +789,36 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 24,
     borderTopWidth: 1,
+  },
+  lockedWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+  },
+  lockedCard: {
+    borderRadius: 20,
+    borderWidth: 1.5,
+    padding: 24,
+    alignItems: 'center',
+  },
+  lockedIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  lockedTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  lockedDesc: {
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
   },
 });
 

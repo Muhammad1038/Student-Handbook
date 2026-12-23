@@ -10,8 +10,18 @@ from resources.models import Department, Course, PastQuestion, CurriculumDocumen
 
 client = Client()
 
-# Authenticate test student
-prof = StudentProfile.objects.get(identifier='202652587398JA')
+# 0. Verify Temporary ID student is strictly blocked (403) from Resource Vault
+temp_prof = StudentProfile.objects.get(identifier='202652587398JA')
+temp_login = client.post('/api/v1/auth/login/', {'username': temp_prof.identifier, 'password': 'Password123!'}, content_type='application/json')
+temp_auth = {'HTTP_AUTHORIZATION': f"Bearer {temp_login.json()['access']}"}
+print('=== TEST 0: VERIFY TEMP_ID IS BLOCKED FROM RESOURCE VAULT ===')
+for ep in ['/api/v1/resources/past-questions/', '/api/v1/resources/courses/', '/api/v1/resources/curricula/']:
+    r_blk = client.get(ep, **temp_auth)
+    print(f'TEMP_ID -> {ep}: {r_blk.status_code}')
+    assert r_blk.status_code == 403, f'TEMP_ID must be blocked from {ep}'
+
+# Authenticate verified MATRIC student
+prof = StudentProfile.objects.get(identifier='UG22SEN1031')
 initial_xp = prof.total_xp
 login_resp = client.post('/api/v1/auth/login/', {'username': prof.identifier, 'password': 'Password123!'}, content_type='application/json')
 token = login_resp.json()['access']
@@ -58,14 +68,14 @@ prof.refresh_from_db()
 print(f'Student XP: {initial_xp} -> {prof.total_xp} (+{prof.total_xp - initial_xp} XP earned)')
 assert prof.total_xp == initial_xp + 15, 'Student should earn +15 Vault XP for downloading an exam paper'
 
-print('\n=== TEST 5: DEPARTMENT CURRICULA REPOSITORY ===')
+print('\n=== TEST 5: DEPARTMENT-SCOPED CURRICULUM REPOSITORY ===')
 curr_resp = client.get('/api/v1/resources/curricula/', **auth_header)
 print('Curricula Status:', curr_resp.status_code)
 currs = curr_resp.json()
-print(f'Accredited Curricula Documents: {len(currs)}')
+print(f'Accredited Curricula Documents returned for {prof.department}: {len(currs)}')
 for cur in currs:
     print(f"-> {cur['department_code']}: {cur['title']}")
-assert len(currs) >= 4, 'All 4 departments must have official curriculum documents'
+assert len(currs) == 1 and currs[0]['department_code'] == 'SEN', 'Student must only see their own department curriculum'
 
 print('\n=== SPRINT 3 INTEGRATION TESTS: 100% PASS ===')
 

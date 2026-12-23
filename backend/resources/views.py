@@ -13,7 +13,28 @@ from .serializers import (
     PastQuestionSerializer, CurriculumDocumentSerializer
 )
 from gamification.models import PointTransaction
+from accounts.models import StudentProfile
 from accounts.serializers import DEPT_NAME_TO_CODE
+
+
+class IsMatriculatedStudent(permissions.BasePermission):
+    """
+    Restricts Resource Vault (Past Questions, Course Descriptions, and Curricula)
+    to verified matriculated students (id_type == 'MATRIC') or staff.
+    """
+    message = (
+        "Resource Vault (Past Questions, Course Descriptions, and Department Curricula) "
+        "is restricted to matriculated students. Please link your official Northwest University "
+        "Matriculation Number first."
+    )
+
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+        if request.user.is_staff:
+            return True
+        student = getattr(request.user, 'student_profile', None)
+        return bool(student and student.id_type == StudentProfile.IdType.MATRIC)
 
 
 def extract_document_preview(file_path, max_blocks=160):
@@ -84,13 +105,13 @@ def extract_document_preview(file_path, max_blocks=160):
     return {'file_type': ext.lstrip('.') or 'file', 'blocks': [], 'truncated': False}
 
 class DepartmentListView(generics.ListAPIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsMatriculatedStudent]
     serializer_class = DepartmentSerializer
     queryset = Department.objects.all().order_by('code')
 
 
 class CourseListView(generics.ListAPIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsMatriculatedStudent]
     serializer_class = CourseSerializer
 
     def get_queryset(self):
@@ -120,7 +141,7 @@ class CourseListView(generics.ListAPIView):
 
 
 class PastQuestionListView(generics.ListAPIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsMatriculatedStudent]
     serializer_class = PastQuestionSerializer
 
     def get_queryset(self):
@@ -154,7 +175,7 @@ class PastQuestionListView(generics.ListAPIView):
 
 
 class PastQuestionDownloadView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsMatriculatedStudent]
 
     EXTENSION_MIME_TYPES = {
         '.pdf': 'application/pdf',
@@ -212,7 +233,7 @@ class PastQuestionDownloadView(APIView):
 
 class PastQuestionPreviewView(APIView):
     """Returns in-app readable preview content for a Past Question document."""
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsMatriculatedStudent]
 
     def get(self, request, pk):
         try:
@@ -247,7 +268,7 @@ class CurriculumDocumentListView(generics.ListAPIView):
     Returns curriculum documents strictly scoped to the logged-in student's own department.
     Staff/Admins may view all departments or filter via ?dept=.
     """
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsMatriculatedStudent]
     serializer_class = CurriculumDocumentSerializer
 
     def get_queryset(self):
@@ -268,7 +289,7 @@ class CurriculumDocumentListView(generics.ListAPIView):
 
 class CurriculumPreviewView(APIView):
     """Returns in-app readable preview content for the student's own department curriculum."""
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsMatriculatedStudent]
 
     def get(self, request, pk):
         try:
@@ -303,7 +324,7 @@ class CurriculumPreviewView(APIView):
 
 class CurriculumDownloadView(APIView):
     """Streams the student's own department curriculum file with attachment headers."""
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsMatriculatedStudent]
 
     def get(self, request, pk):
         try:
