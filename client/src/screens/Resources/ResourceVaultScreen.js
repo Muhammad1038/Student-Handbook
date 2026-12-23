@@ -217,7 +217,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
               Official Matric Number Required
             </Text>
             <Text style={[styles.lockedDesc, { color: theme.textSecondary }]}>
-              Past Questions, Course Descriptions, and Department Curricula are restricted to verified matriculated students. Link your school registration number to unlock full access.
+              Past Questions, Course Descriptions, and Department Curriculum are restricted to verified matriculated students. Link your school registration number to unlock full access.
             </Text>
             <TactileButton
               title="Link Matric Number (+50 XP)"

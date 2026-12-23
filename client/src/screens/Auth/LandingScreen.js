@@ -66,7 +66,7 @@ export const LandingScreen = ({ navigation }) => {
                 Faculty Resource Vault
               </Text>
               <Text style={[styles.cardDesc, { color: theme.textSecondary }]}>
-                Instant access to authentic past examination papers and accredited course curricula across SEN, CSC, CYB, and ICT.
+                Instant access to authentic past examination papers and accredited course curriculum across SEN, CSC, CYB, and ICT.
               </Text>
             </View>
           </View>

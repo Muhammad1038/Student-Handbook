@@ -127,3 +127,88 @@ def generate_certificate_pdf(student_profile, reference_uuid, qr_image_path):
     c.save()
     return f"certificates/{pdf_filename}"
 
+
+def is_student_fully_completed(student):
+    """
+    Returns True when the student has completed 100% of published handbook modules.
+    """
+    from handbook.models import Module, StudentProgress
+    total_modules = Module.objects.filter(is_published=True).count()
+    if total_modules == 0:
+        return False
+    completed_count = StudentProgress.objects.filter(student=student, is_completed=True).count()
+    return completed_count >= total_modules
+
+
+def issue_certificate_for_student(student, request=None, reviewer=None):
+    """
+    Creates (or repairs) an approved CertificateRequest and IssuedCertificate
+    with a live QR code PNG and official ReportLab PDF for a matriculated student.
+    Returns (cert_req, issued_cert, created_or_regenerated).
+    """
+    from django.utils import timezone
+    from accounts.models import StudentProfile
+    from .models import CertificateRequest, IssuedCertificate
+
+    if student.id_type != StudentProfile.IdType.MATRIC:
+        raise ValueError("Official Matriculation Number is required to issue a certificate.")
+
+    cert_req, _ = CertificateRequest.objects.get_or_create(
+        student=student,
+        defaults={'status': CertificateRequest.Status.APPROVED, 'reviewed_at': timezone.now()}
+    )
+
+    existing_cert = getattr(cert_req, 'issued_certificate', None)
+    pdf_exists = bool(
+        existing_cert and existing_cert.certificate_pdf and os.path.exists(existing_cert.certificate_pdf.path)
+    )
+    qr_exists = bool(
+        existing_cert and existing_cert.qr_code_image and os.path.exists(existing_cert.qr_code_image.path)
+    )
+
+    if existing_cert and pdf_exists and qr_exists:
+        if cert_req.status != CertificateRequest.Status.APPROVED:
+            cert_req.status = CertificateRequest.Status.APPROVED
+            cert_req.reviewed_at = timezone.now()
+            if reviewer:
+                cert_req.reviewed_by = reviewer
+            cert_req.save()
+        return cert_req, existing_cert, False
+
+    ref_uuid = existing_cert.reference_uuid if existing_cert else uuid.uuid4()
+
+    # 1. Generate QR Code Image
+    qr_buffer = generate_qr_code_image(ref_uuid, base_url=get_verify_base_url(request))
+    qr_filename = f"qr_{ref_uuid}.png"
+    qr_dir = os.path.join(settings.MEDIA_ROOT, 'certificates', 'qr_codes')
+    os.makedirs(qr_dir, exist_ok=True)
+    qr_path = os.path.join(qr_dir, qr_filename)
+    with open(qr_path, 'wb') as f:
+        f.write(qr_buffer.getvalue())
+
+    # 2. Generate PDF Certificate
+    rel_pdf_path = generate_certificate_pdf(student, ref_uuid, qr_path)
+
+    # 3. Create or update IssuedCertificate record
+    issued_cert, _ = IssuedCertificate.objects.update_or_create(
+        request=cert_req,
+        student=student,
+        defaults={
+            'reference_uuid': ref_uuid,
+            'signatory_title': 'Dean, Student Affairs Division',
+            'certificate_pdf': rel_pdf_path,
+            'qr_code_image': f"certificates/qr_codes/{qr_filename}",
+        }
+    )
+
+    # 4. Mark request approved
+    cert_req.status = CertificateRequest.Status.APPROVED
+    cert_req.rejection_reason = ''
+    cert_req.reviewed_at = timezone.now()
+    if reviewer:
+        cert_req.reviewed_by = reviewer
+    cert_req.save()
+
+    return cert_req, issued_cert, True
+
+

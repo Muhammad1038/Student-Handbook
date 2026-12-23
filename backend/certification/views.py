@@ -13,7 +13,11 @@ from .serializers import (
     CertificateRequestSerializer, IssuedCertificateSerializer,
     PublicVerificationSerializer
 )
-from .services import generate_qr_code_image, generate_certificate_pdf, get_verify_base_url
+from .services import (
+    generate_qr_code_image, generate_certificate_pdf,
+    get_verify_base_url, is_student_fully_completed,
+    issue_certificate_for_student,
+)
 from handbook.models import Module, StudentProgress
 from accounts.models import StudentProfile
 
@@ -43,22 +47,15 @@ class RequestCertificateView(APIView):
                 'detail': f'You have completed {completed_count} of {total_modules} modules ({round((completed_count/total_modules)*100, 1) if total_modules > 0 else 0}%). 100% handbook completion with 70%+ quiz score is required.'
             }, status=status.HTTP_400_BAD_REQUEST)
 
-        # Check existing request
-        req, created = CertificateRequest.objects.get_or_create(
-            student=student,
-            defaults={'status': CertificateRequest.Status.PENDING}
-        )
-
-        if not created and req.status == CertificateRequest.Status.REJECTED:
-            req.status = CertificateRequest.Status.PENDING
-            req.rejection_reason = ''
-            req.requested_at = timezone.now()
-            req.save()
+        # Immediately issue official QR-verified certificate upon 100% completion
+        req, issued_cert, created = issue_certificate_for_student(student, request=request)
 
         serializer = CertificateRequestSerializer(req)
+        cert_serializer = IssuedCertificateSerializer(issued_cert, context={'request': request})
         return Response({
-            'message': 'Certificate request submitted successfully for Student Affairs clearance.',
-            'request': serializer.data
+            'message': 'Official certificate issued! You can now download and verify your QR-coded certificate.',
+            'request': serializer.data,
+            'certificate': cert_serializer.data,
         }, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
@@ -69,6 +66,18 @@ class CertificateStatusView(APIView):
         student = getattr(request.user, 'student_profile', None)
         if not student:
             return Response({'error': 'Student profile required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Auto-issue official QR-verified certificate for any 100% complete matriculated student
+        if student.id_type == StudentProfile.IdType.MATRIC and is_student_fully_completed(student):
+            cert_req, issued, _ = issue_certificate_for_student(student, request=request)
+            return Response({
+                'has_requested': True,
+                'status': cert_req.status,
+                'rejection_reason': cert_req.rejection_reason,
+                'requested_at': cert_req.requested_at,
+                'is_approved': True,
+                'certificate': IssuedCertificateSerializer(issued, context={'request': request}).data,
+            })
 
         cert_req = CertificateRequest.objects.filter(student=student).first()
         if not cert_req:
@@ -110,37 +119,7 @@ class AdminApproveCertificateView(APIView):
                 'error': 'Cannot approve certificate for student without official Matriculation Number.'
             }, status=status.HTTP_400_BAD_REQUEST)
 
-        ref_uuid = uuid.uuid4()
-
-        # 1. Generate QR Code Image
-        qr_buffer = generate_qr_code_image(ref_uuid, base_url=get_verify_base_url(request))
-        qr_filename = f"qr_{ref_uuid}.png"
-        qr_dir = os.path.join(settings.MEDIA_ROOT, 'certificates', 'qr_codes')
-        os.makedirs(qr_dir, exist_ok=True)
-        qr_path = os.path.join(qr_dir, qr_filename)
-        with open(qr_path, 'wb') as f:
-            f.write(qr_buffer.getvalue())
-
-        # 2. Generate PDF Certificate
-        rel_pdf_path = generate_certificate_pdf(student, ref_uuid, qr_path)
-
-        # 3. Create or update IssuedCertificate record
-        issued_cert, _ = IssuedCertificate.objects.update_or_create(
-            request=cert_req,
-            student=student,
-            defaults={
-                'reference_uuid': ref_uuid,
-                'signatory_title': 'Dean, Student Affairs Division',
-                'certificate_pdf': rel_pdf_path,
-                'qr_code_image': f"certificates/qr_codes/{qr_filename}"
-            }
-        )
-
-        # 4. Mark request approved
-        cert_req.status = CertificateRequest.Status.APPROVED
-        cert_req.reviewed_at = timezone.now()
-        cert_req.reviewed_by = request.user
-        cert_req.save()
+        cert_req, issued_cert, _ = issue_certificate_for_student(student, request=request, reviewer=request.user)
 
         serializer = IssuedCertificateSerializer(issued_cert, context={'request': request})
         return Response({
@@ -198,8 +177,11 @@ class CertificateDownloadView(APIView):
             return Response({'error': 'Student profile required.'}, status=status.HTTP_403_FORBIDDEN)
 
         issued = IssuedCertificate.objects.filter(student=student).order_by('-issued_at').first()
-        if not issued or not issued.certificate_pdf or not os.path.exists(issued.certificate_pdf.path):
-            raise Http404("Approved certificate PDF not found.")
+        if (not issued or not issued.certificate_pdf or not os.path.exists(issued.certificate_pdf.path)):
+            if student.id_type == StudentProfile.IdType.MATRIC and is_student_fully_completed(student):
+                _, issued, _ = issue_certificate_for_student(student, request=request)
+            else:
+                raise Http404("Approved certificate PDF not found.")
 
         filename = f"HandbookNWU_Certificate_{student.identifier}.pdf"
         response = FileResponse(open(issued.certificate_pdf.path, 'rb'), content_type='application/pdf')

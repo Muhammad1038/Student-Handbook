@@ -19,11 +19,11 @@ from accounts.serializers import DEPT_NAME_TO_CODE
 
 class IsMatriculatedStudent(permissions.BasePermission):
     """
-    Restricts Resource Vault (Past Questions, Course Descriptions, and Curricula)
+    Restricts Resource Vault (Past Questions, Course Descriptions, and Curriculum)
     to verified matriculated students (id_type == 'MATRIC') or staff.
     """
     message = (
-        "Resource Vault (Past Questions, Course Descriptions, and Department Curricula) "
+        "Resource Vault (Past Questions, Course Descriptions, and Department Curriculum) "
         "is restricted to matriculated students. Please link your official Northwest University "
         "Matriculation Number first."
     )
