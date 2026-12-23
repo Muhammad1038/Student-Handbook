@@ -11,7 +11,8 @@ import {
   Platform,
   Alert,
   Pressable,
-  SafeAreaView
+  SafeAreaView,
+  Image
 } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
@@ -19,6 +20,8 @@ import { DEFAULT_API_URL } from '../../api/client';
 import { TactileButton } from '../../components/TactileButton';
 import { SelectDropdown } from '../../components/SelectDropdown';
 import { Ionicons } from '@expo/vector-icons';
+
+const SCHOOL_LOGO = require('../../../assets/school_logo.png');
 
 const DEPT_CODE_TO_NAME = {
   SEN: 'Software Engineering',
@@ -196,10 +199,10 @@ export const RegisterScreen = ({ navigation }) => {
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             >
-              {/* Clean Header */}
+              {/* Clean Header with Official School Logo */}
               <View style={styles.header}>
-                <View style={[styles.crestIcon, { backgroundColor: theme.primaryContainer }]}>
-                  <Ionicons name="person-add-outline" size={24} color="#FFFFFF" />
+                <View style={[styles.crestIcon, { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: theme.cardBorder }]}>
+                  <Image source={SCHOOL_LOGO} style={styles.logoImg} resizeMode="contain" />
                 </View>
                 <Text style={[styles.title, { color: theme.textPrimary }]}>
                   Create Student Account
@@ -413,12 +416,17 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   crestIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+    width: 72,
+    height: 72,
+    borderRadius: 18,
+    padding: 7,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
+  },
+  logoImg: {
+    width: '100%',
+    height: '100%',
   },
   title: {
     fontSize: 22,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl,
-  Modal, TextInput, Alert, ActivityIndicator
+  Modal, TextInput, Alert, ActivityIndicator, Image
 } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
@@ -9,6 +9,8 @@ import api from '../../api/client';
 import { ModuleCard } from '../../components/ModuleCard';
 import { TactileButton } from '../../components/TactileButton';
 import { Ionicons } from '@expo/vector-icons';
+
+const SCHOOL_LOGO = require('../../../assets/school_logo.png');
 
 export const RoadmapScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
@@ -101,8 +103,8 @@ export const RoadmapScreen = ({ navigation }) => {
       {/* Top App Bar */}
       <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
         <View style={styles.topBarLeft}>
-          <View style={[styles.miniCrest, { backgroundColor: theme.primaryContainer }]}>
-            <Text style={styles.miniCrestText}>N</Text>
+          <View style={[styles.miniCrest, { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: theme.cardBorder, padding: 3 }]}>
+            <Image source={SCHOOL_LOGO} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
           </View>
           <View>
             <Text style={[styles.appName, { color: theme.primary }]}>HandbookNUK</Text>

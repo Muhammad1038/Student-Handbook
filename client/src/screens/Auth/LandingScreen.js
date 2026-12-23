@@ -6,11 +6,14 @@ import {
   ScrollView,
   SafeAreaView,
   StatusBar,
-  Pressable
+  Pressable,
+  Image
 } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { TactileButton } from '../../components/TactileButton';
 import { Ionicons } from '@expo/vector-icons';
+
+const SCHOOL_LOGO = require('../../../assets/school_logo.png');
 
 export const LandingScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
@@ -23,10 +26,10 @@ export const LandingScreen = ({ navigation }) => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Brand Crest & Title */}
+        {/* Official School Logo & Title */}
         <View style={styles.brandHeader}>
-          <View style={[styles.crestCircle, { backgroundColor: theme.primaryContainer }]}>
-            <Ionicons name="school-outline" size={32} color="#FFFFFF" />
+          <View style={[styles.crestCircle, { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: theme.cardBorder }]}>
+            <Image source={SCHOOL_LOGO} style={styles.logoImg} resizeMode="contain" />
           </View>
           <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>
             HandbookNUK
@@ -112,17 +115,22 @@ const styles = StyleSheet.create({
     marginBottom: 36,
   },
   crestCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 20,
+    width: 88,
+    height: 88,
+    borderRadius: 22,
+    padding: 8,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 4,
+  },
+  logoImg: {
+    width: '100%',
+    height: '100%',
   },
   brandTitle: {
     fontSize: 28,
