@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
+import { DEFAULT_API_URL } from '../../api/client';
 import { TactileButton } from '../../components/TactileButton';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -65,11 +66,18 @@ export const RegisterScreen = ({ navigation }) => {
         password: password.trim(),
       });
     } catch (err) {
-      const msg = err.response?.data?.identifier?.[0] ||
-                  err.response?.data?.password?.[0] ||
-                  err.response?.data?.error ||
-                  'Registration failed. Please check your details.';
-      Alert.alert('Registration Notice', msg);
+      if (!err.response) {
+        Alert.alert(
+          'Server Unreachable',
+          `Cannot connect to ${DEFAULT_API_URL}.\n\nEnsure Django is running (runserver 0.0.0.0:8000) and your phone is on the same Wi-Fi.`
+        );
+      } else {
+        const msg = err.response?.data?.identifier?.[0] ||
+                    err.response?.data?.password?.[0] ||
+                    err.response?.data?.error ||
+                    'Registration failed. Please check your details.';
+        Alert.alert('Registration Notice', msg);
+      }
     } finally {
       setLoading(false);
     }

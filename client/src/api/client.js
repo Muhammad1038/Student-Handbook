@@ -1,12 +1,28 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 export const TOKEN_KEY = '@handbooknuk_access_token';
 export const REFRESH_KEY = '@handbooknuk_refresh_token';
 export const USER_KEY = '@handbooknuk_user_data';
 
-// Configure your machine's LAN IP in client/.env via EXPO_PUBLIC_API_URL
+// Auto-detect Metro host IP when running in Expo Go on a physical device
+// so LAN IP changes (DHCP) do not break API connectivity.
+const getExpoHostUrl = () => {
+  if (Platform.OS === 'web') return null;
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    Constants.manifest2?.extra?.expoGo?.debuggerHost ||
+    Constants.manifest?.debuggerHost;
+  if (!hostUri) return null;
+  const host = hostUri.split(':')[0];
+  if (!host || host.includes('exp.direct') || host === 'localhost' || host === '127.0.0.1') {
+    return null;
+  }
+  return `http://${host}:8000/api/v1`;
+};
+
 const FALLBACK_API_URL = Platform.select({
   android: 'http://10.0.2.2:8000/api/v1',
   ios: 'http://localhost:8000/api/v1',
@@ -14,7 +30,9 @@ const FALLBACK_API_URL = Platform.select({
 });
 
 export const DEFAULT_API_URL = (
-  process.env.EXPO_PUBLIC_API_URL || FALLBACK_API_URL
+  getExpoHostUrl() ||
+  process.env.EXPO_PUBLIC_API_URL ||
+  FALLBACK_API_URL
 ).replace(/\/+$/, '');
 
 const api = axios.create({
