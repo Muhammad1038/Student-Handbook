@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, RefreshControl,
   Modal, TextInput, Alert, ActivityIndicator, Image
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
 import api from '../../api/client';
@@ -15,6 +16,7 @@ const SCHOOL_LOGO = require('../../../assets/school_logo.png');
 export const RoadmapScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
   const { studentProfile, upgradeMatric, refreshProfile } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [modules, setModules] = useState([]);
   const [progressSummary, setProgressSummary] = useState(null);
@@ -101,13 +103,13 @@ export const RoadmapScreen = ({ navigation }) => {
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
       {/* Top App Bar */}
-      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder, paddingTop: Math.max(insets.top, 12) + 8 }]}>
         <View style={styles.topBarLeft}>
           <View style={[styles.miniCrest, { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: theme.cardBorder, padding: 3 }]}>
             <Image source={SCHOOL_LOGO} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
           </View>
           <View>
-            <Text style={[styles.appName, { color: theme.primary }]}>HandbookNUK</Text>
+            <Text style={[styles.appName, { color: theme.primary }]}>HandbookNWU</Text>
             <Text style={[styles.facultyTag, { color: theme.textMuted }]}>FACULTY OF COMPUTING</Text>
           </View>
         </View>
@@ -278,7 +280,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 45,
     paddingBottom: 12,
     borderBottomWidth: 1,
   },

@@ -201,7 +201,7 @@ class CertificateDownloadView(APIView):
         if not issued or not issued.certificate_pdf or not os.path.exists(issued.certificate_pdf.path):
             raise Http404("Approved certificate PDF not found.")
 
-        filename = f"HandbookNUK_Certificate_{student.identifier}.pdf"
+        filename = f"HandbookNWU_Certificate_{student.identifier}.pdf"
         response = FileResponse(open(issued.certificate_pdf.path, 'rb'), content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response

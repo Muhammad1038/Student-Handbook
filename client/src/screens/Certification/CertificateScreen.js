@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, RefreshControl,
   ActivityIndicator, Alert, Linking, Image, Platform, Modal, Pressable
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -15,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 export const CertificateScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
   const { studentProfile } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [certStatus, setCertStatus] = useState(null);
   const [progressSummary, setProgressSummary] = useState(null);
@@ -80,7 +82,7 @@ export const CertificateScreen = ({ navigation }) => {
     if (!cert) return;
 
     const safeId = (studentProfile?.identifier || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const filename = `HandbookNUK_Certificate_${safeId}.pdf`;
+    const filename = `HandbookNWU_Certificate_${safeId}.pdf`;
 
     try {
       setDownloading(true);
@@ -168,7 +170,7 @@ export const CertificateScreen = ({ navigation }) => {
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
       {/* Header */}
-      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder, paddingTop: Math.max(insets.top, 12) + 8 }]}>
         <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
           Verified Credential
         </Text>
@@ -385,7 +387,6 @@ const styles = StyleSheet.create({
   },
   topBar: {
     paddingHorizontal: 20,
-    paddingTop: 45,
     paddingBottom: 14,
     borderBottomWidth: 1,
   },

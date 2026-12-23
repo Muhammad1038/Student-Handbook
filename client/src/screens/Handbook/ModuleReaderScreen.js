@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Pressable
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import api from '../../api/client';
 import { TactileButton } from '../../components/TactileButton';
@@ -10,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 export const ModuleReaderScreen = ({ route, navigation }) => {
   const { moduleId, moduleOrder } = route.params;
   const { theme, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [moduleData, setModuleData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +48,7 @@ export const ModuleReaderScreen = ({ route, navigation }) => {
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
       {/* Header */}
-      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder, paddingTop: Math.max(insets.top, 12) + 8 }]}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
         </Pressable>
@@ -64,7 +66,7 @@ export const ModuleReaderScreen = ({ route, navigation }) => {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]} showsVerticalScrollIndicator={false}>
         {/* Module Title & Overview */}
         <View style={[styles.bannerCard, { backgroundColor: isDark ? '#171F33' : '#E2E7FF40', borderColor: theme.primaryContainer }]}>
           <Text style={[styles.mainTitle, { color: theme.textPrimary }]}>
@@ -140,7 +142,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 45,
     paddingBottom: 12,
     borderBottomWidth: 1,
     gap: 12,

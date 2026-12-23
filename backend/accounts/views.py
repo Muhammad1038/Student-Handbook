@@ -64,7 +64,7 @@ class RegisterView(generics.CreateAPIView):
         profile_data = StudentProfileSerializer(user.student_profile).data
 
         return Response({
-            'message': 'Student registration successful. Welcome to HandbookNUK!',
+            'message': 'Student registration successful. Welcome to HandbookNWU!',
             'tokens': {
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),

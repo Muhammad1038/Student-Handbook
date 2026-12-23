@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, Pressable,
   TextInput, Alert, Modal
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
 import api from '../../api/client';
@@ -12,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 export const ProfileScreen = ({ navigation }) => {
   const { theme, isDark, themeMode, setThemeMode } = useTheme();
   const { studentProfile, logout, upgradeMatric, refreshProfile } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [badges, setBadges] = useState([]);
   const [upgradeModalVisible, setUpgradeModalVisible] = useState(false);
@@ -65,7 +67,7 @@ export const ProfileScreen = ({ navigation }) => {
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
       {/* Top Header */}
-      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder, paddingTop: Math.max(insets.top, 12) + 8 }]}>
         <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Student Profile</Text>
         <Pressable onPress={logout} style={styles.logoutBtn}>
           <Ionicons name="log-out-outline" size={20} color={theme.error} />
@@ -291,7 +293,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 45,
     paddingBottom: 14,
     borderBottomWidth: 1,
   },

@@ -4,11 +4,11 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  SafeAreaView,
   StatusBar,
   Pressable,
   Image
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { TactileButton } from '../../components/TactileButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +19,7 @@ export const LandingScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.surface }]}>
+    <SafeAreaView edges={['top', 'bottom']} style={[styles.container, { backgroundColor: theme.surface }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <ScrollView
@@ -32,7 +32,7 @@ export const LandingScreen = ({ navigation }) => {
             <Image source={SCHOOL_LOGO} style={styles.logoImg} resizeMode="contain" />
           </View>
           <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>
-            HandbookNUK
+            HandbookNWU
           </Text>
           <Text style={[styles.brandSubtitle, { color: theme.textMuted }]}>
             Faculty of Computing • Northwest University, Kano

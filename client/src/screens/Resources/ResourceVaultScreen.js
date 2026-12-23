@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, TextInput,
   Pressable, ActivityIndicator, Alert, Modal, Platform, Keyboard
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -32,6 +33,7 @@ const LEVEL_OPTIONS = [
 export const ResourceVaultScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
   const { studentProfile, refreshProfile } = useAuth();
+  const insets = useSafeAreaInsets();
   const isTempId = studentProfile?.id_type === 'TEMP_ID';
 
   const [selectedDept, setSelectedDept] = useState('ALL');
@@ -197,7 +199,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
   if (isTempId) {
     return (
       <View style={[styles.container, { backgroundColor: theme.surface }]}>
-        <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+        <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder, paddingTop: Math.max(insets.top, 12) + 8 }]}>
           <View>
             <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Resource Vault</Text>
             <Text style={[styles.screenSub, { color: theme.textMuted }]}>
@@ -232,7 +234,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
       {/* Clean Header */}
-      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder, paddingTop: Math.max(insets.top, 12) + 8 }]}>
         <View>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Resource Vault</Text>
           <Text style={[styles.screenSub, { color: theme.textMuted }]}>
@@ -463,7 +465,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
         onRequestClose={() => setViewerVisible(false)}
       >
         <View style={[styles.viewerContainer, { backgroundColor: theme.surface }]}>
-          <View style={[styles.viewerTopBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+          <View style={[styles.viewerTopBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder, paddingTop: Math.max(insets.top, 12) + 8 }]}>
             <Pressable onPress={() => setViewerVisible(false)} style={styles.viewerCloseBtn}>
               <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
             </Pressable>
@@ -519,7 +521,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
           )}
 
           {/* Download Action Inside the Viewed Page */}
-          <View style={[styles.viewerFooter, { backgroundColor: theme.card, borderTopColor: theme.cardBorder }]}>
+          <View style={[styles.viewerFooter, { backgroundColor: theme.card, borderTopColor: theme.cardBorder, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
             <TactileButton
               title={
                 downloadingInViewer
@@ -548,7 +550,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 18,
-    paddingTop: 46,
     paddingBottom: 12,
     borderBottomWidth: 1,
   },
@@ -741,7 +742,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 46,
     paddingBottom: 12,
     borderBottomWidth: 1,
     gap: 12,
@@ -789,7 +789,6 @@ const styles = StyleSheet.create({
   },
   viewerFooter: {
     padding: 16,
-    paddingBottom: 24,
     borderTopWidth: 1,
   },
   lockedWrap: {

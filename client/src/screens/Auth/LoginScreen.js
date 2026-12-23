@@ -11,9 +11,9 @@ import {
   Platform,
   Alert,
   Pressable,
-  SafeAreaView,
   Image
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
 import { DEFAULT_API_URL } from '../../api/client';
@@ -62,7 +62,7 @@ export const LoginScreen = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.surface }]}>
+    <SafeAreaView edges={['top', 'bottom']} style={[styles.container, { backgroundColor: theme.surface }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 10 : 0}
@@ -85,7 +85,7 @@ export const LoginScreen = ({ navigation }) => {
                 <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
               </Pressable>
               <Text style={[styles.navTitle, { color: theme.textMuted }]}>
-                Faculty of Computing • NUK
+                Faculty of Computing • NWU
               </Text>
               <View style={{ width: 40 }} />
             </View>

@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, Pressable,
   ActivityIndicator, Alert, Modal
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../api/AuthContext';
 import api from '../../api/client';
@@ -13,6 +14,7 @@ export const QuizScreen = ({ route, navigation }) => {
   const { moduleId, moduleTitle, moduleOrder } = route.params;
   const { theme, isDark } = useTheme();
   const { refreshProfile } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [quizData, setQuizData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -151,7 +153,7 @@ export const QuizScreen = ({ route, navigation }) => {
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
       {/* MOOC Top Bar */}
-      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder }]}>
+      <View style={[styles.topBar, { backgroundColor: theme.card, borderBottomColor: theme.cardBorder, paddingTop: Math.max(insets.top, 12) + 8 }]}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="close" size={22} color={theme.textPrimary} />
         </Pressable>
@@ -375,7 +377,7 @@ export const QuizScreen = ({ route, navigation }) => {
       </ScrollView>
 
       {/* MOOC Bottom Navigation Footer */}
-      <View style={[styles.bottomBar, { backgroundColor: theme.card, borderTopColor: theme.cardBorder }]}>
+      <View style={[styles.bottomBar, { backgroundColor: theme.card, borderTopColor: theme.cardBorder, paddingBottom: Math.max(insets.bottom, 14) + 6 }]}>
         <Pressable
           onPress={() => setCurrentIndex(idx => Math.max(0, idx - 1))}
           disabled={currentIndex === 0}
@@ -533,7 +535,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 45,
     paddingBottom: 12,
     borderBottomWidth: 1,
     gap: 12,
@@ -699,8 +700,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    paddingBottom: 20,
+    paddingTop: 12,
     borderTopWidth: 1,
     gap: 12,
   },
