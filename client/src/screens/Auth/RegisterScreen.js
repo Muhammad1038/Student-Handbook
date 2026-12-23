@@ -77,8 +77,10 @@ export const RegisterScreen = ({ navigation }) => {
     setIdType(type);
     setIdentifier('');
     if (type === 'TEMP_ID') {
+      setDepartment('');
       setLevel('100L');
     } else {
+      setDepartment('');
       setLevel('');
     }
   };
@@ -87,9 +89,16 @@ export const RegisterScreen = ({ navigation }) => {
     Keyboard.dismiss();
     const normalizedId = identifier.trim().toUpperCase();
 
-    if (!normalizedId || !fullName.trim() || !department || !level || !password.trim()) {
-      Alert.alert('Required Fields', 'Please fill in all fields and select your department and level.');
-      return;
+    if (idType === 'TEMP_ID') {
+      if (!normalizedId || !fullName.trim() || !password.trim()) {
+        Alert.alert('Required Fields', 'Please enter your JAMB number, full name, and password.');
+        return;
+      }
+    } else {
+      if (!normalizedId || !fullName.trim() || !department || !level || !password.trim()) {
+        Alert.alert('Required Fields', 'Please fill in all fields and select your department and level.');
+        return;
+      }
     }
 
     if (password.trim().length < 6) {
@@ -130,8 +139,8 @@ export const RegisterScreen = ({ navigation }) => {
         id_type: idType,
         identifier: normalizedId,
         full_name: fullName.trim(),
-        department,
-        level,
+        department: idType === 'TEMP_ID' ? '' : department,
+        level: idType === 'TEMP_ID' ? '100L' : level,
         password: password.trim(),
       });
     } catch (err) {
@@ -282,23 +291,33 @@ export const RegisterScreen = ({ navigation }) => {
                   />
                 </View>
 
-                {/* Department Dropdown */}
-                <SelectDropdown
-                  label="Department"
-                  value={department}
-                  placeholder="Select your department"
-                  options={DEPARTMENT_OPTIONS}
-                  onSelect={setDepartment}
-                />
+                {/* Department & Level Dropdowns (Active Matriculated Students Only) */}
+                {idType === 'MATRIC' ? (
+                  <>
+                    <SelectDropdown
+                      label="Department"
+                      value={department}
+                      placeholder="Select your department"
+                      options={DEPARTMENT_OPTIONS}
+                      onSelect={setDepartment}
+                    />
 
-                {/* Academic Level Dropdown */}
-                <SelectDropdown
-                  label="Academic Level"
-                  value={level}
-                  placeholder="Select your level"
-                  options={LEVEL_OPTIONS}
-                  onSelect={setLevel}
-                />
+                    <SelectDropdown
+                      label="Academic Level"
+                      value={level}
+                      placeholder="Select your level"
+                      options={LEVEL_OPTIONS}
+                      onSelect={setLevel}
+                    />
+                  </>
+                ) : (
+                  <View style={[styles.freshInfoBox, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder }]}>
+                    <Ionicons name="information-circle-outline" size={16} color={theme.primary} />
+                    <Text style={[styles.freshInfoText, { color: theme.textSecondary }]}>
+                      Fresh students start at 100 Level. Your department will be automatically assigned once you link your official Matriculation Number.
+                    </Text>
+                  </View>
+                )}
 
                 {/* Password with Visibility Toggle */}
                 <View style={styles.inputGroup}>
@@ -476,6 +495,19 @@ const styles = StyleSheet.create({
   },
   eyeBtn: {
     padding: 6,
+  },
+  freshInfoBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  freshInfoText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
   },
   footerRow: {
     flexDirection: 'row',

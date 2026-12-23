@@ -5,7 +5,10 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import authenticate
-from .serializers import RegisterSerializer, StudentProfileSerializer, UpgradeMatricSerializer
+from .serializers import (
+    RegisterSerializer, StudentProfileSerializer, UpgradeMatricSerializer,
+    DEPT_CODE_TO_NAME, MATRIC_REGEX
+)
 from .models import StudentProfile
 from handbook.models import Module, StudentProgress
 from gamification.models import PointTransaction
@@ -106,7 +109,11 @@ class UpgradeMatricView(APIView):
 
         old_identifier = student.identifier
 
-        # Update profile and auth user
+        # Update profile and auth user (auto-assign department from Matriculation Number code)
+        match = MATRIC_REGEX.match(new_matric)
+        if match and match.group(1) in DEPT_CODE_TO_NAME:
+            student.department = DEPT_CODE_TO_NAME[match.group(1)]
+
         student.identifier = new_matric
         student.id_type = StudentProfile.IdType.MATRIC
         student.student_category = StudentProfile.StudentCategory.ACTIVE

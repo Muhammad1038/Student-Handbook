@@ -28,7 +28,7 @@ def validate_matric_and_department(matric_value, department_name):
         )
     code = match.group(1)
     expected_dept = DEPT_CODE_TO_NAME[code]
-    if department_name and expected_dept != department_name:
+    if department_name and department_name != 'Pending Matriculation' and expected_dept != department_name:
         expected_code = DEPT_NAME_TO_CODE.get(department_name, code)
         raise serializers.ValidationError(
             f"Registration number {val} belongs to {expected_dept} ({code}), not {department_name} ({expected_code}). "
@@ -50,8 +50,8 @@ class RegisterSerializer(serializers.ModelSerializer):
     id_type = serializers.ChoiceField(choices=StudentProfile.IdType.choices, default=StudentProfile.IdType.TEMP_ID)
     identifier = serializers.CharField(max_length=60)
     full_name = serializers.CharField(max_length=200)
-    department = serializers.CharField(max_length=100)
-    level = serializers.CharField(max_length=20)
+    department = serializers.CharField(max_length=100, required=False, allow_blank=True, default='')
+    level = serializers.CharField(max_length=20, required=False, allow_blank=True, default='100L')
     password = serializers.CharField(write_only=True, min_length=6)
 
     class Meta:
@@ -74,7 +74,14 @@ class RegisterSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'identifier': "Invalid JAMB Registration Number format. Expected 12 digits followed by 2 letters (e.g., 202652587398JA)."
                 })
+            # Fresh students do not select department yet; auto-assigned upon matriculation
+            attrs['department'] = department or 'Pending Matriculation'
+            attrs['level'] = attrs.get('level') or '100L'
         elif id_type == StudentProfile.IdType.MATRIC:
+            if not department:
+                raise serializers.ValidationError({'department': "Department is required for matriculated students."})
+            if not attrs.get('level'):
+                raise serializers.ValidationError({'level': "Academic level is required for matriculated students."})
             try:
                 identifier = validate_matric_and_department(identifier, department)
             except serializers.ValidationError as exc:
