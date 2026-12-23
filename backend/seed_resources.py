@@ -29,22 +29,32 @@ MARKING_SCHEME_CONTENT_KEYWORDS = [
 
 
 def is_marking_scheme_file(fpath, fname):
-    """Returns True if a file is or contains a sensitive exam marking scheme."""
+    """Returns True if a file is or contains a sensitive exam marking scheme (.docx or legacy .doc)."""
     fl = fname.lower()
     if any(re.search(pat, fl) for pat in MARKING_SCHEME_FILENAME_PATTERNS):
         return True
-    if fpath and os.path.exists(fpath) and fl.endswith('.docx'):
-        try:
-            d = docx.Document(fpath)
-            chunks = [p.text for p in d.paragraphs]
-            for t in d.tables:
-                for row in t.rows:
-                    chunks.extend(c.text for c in row.cells)
-            text = ' '.join(chunks).lower()
-            if any(kw in text for kw in MARKING_SCHEME_CONTENT_KEYWORDS):
-                return True
-        except Exception:
-            pass
+    if fpath and os.path.exists(fpath):
+        if fl.endswith('.docx'):
+            try:
+                d = docx.Document(fpath)
+                chunks = [p.text for p in d.paragraphs]
+                for t in d.tables:
+                    for row in t.rows:
+                        chunks.extend(c.text for c in row.cells)
+                text = ' '.join(chunks).lower()
+                if any(kw in text for kw in MARKING_SCHEME_CONTENT_KEYWORDS):
+                    return True
+            except Exception:
+                pass
+        elif fl.endswith('.doc'):
+            try:
+                raw = open(fpath, 'rb').read()
+                runs = re.findall(rb'[A-Za-z0-9 ,.;:()/\-\?]{6,}', raw)
+                text = ' '.join(r.decode('latin-1', errors='ignore') for r in runs).lower()
+                if any(kw in text for kw in MARKING_SCHEME_CONTENT_KEYWORDS):
+                    return True
+            except Exception:
+                pass
     return False
 
 def seed_comprehensive_resources():
