@@ -28,6 +28,26 @@ MARKING_SCHEME_CONTENT_KEYWORDS = [
 ]
 
 
+def is_valid_document_file(fpath):
+    """Returns True if fpath exists and is a non-empty, valid document (not a 0-byte or dummy placeholder)."""
+    if not fpath or not os.path.exists(fpath):
+        return False
+    size = os.path.getsize(fpath)
+    if size <= 200:
+        return False
+    if fpath.lower().endswith('.pdf'):
+        if size < 500:
+            return False
+        try:
+            with open(fpath, 'rb') as f:
+                header = f.read(5)
+            if header != b'%PDF-':
+                return False
+        except OSError:
+            return False
+    return True
+
+
 def is_marking_scheme_file(fpath, fname):
     """Returns True if a file is or contains a sensitive exam marking scheme (.docx or legacy .doc)."""
     fl = fname.lower()
@@ -72,12 +92,12 @@ def seed_comprehensive_resources():
     dept_cyb = Department.objects.get(code='CYB')
     dept_ict = Department.objects.get(code='ICT')
 
-    print("Removing any sensitive marking-scheme past questions from database & media...")
+    print("Removing any sensitive marking-scheme or empty/corrupt past questions from database & media...")
     removed_ms = 0
     for pq in list(PastQuestion.objects.all()):
         fname = os.path.basename(pq.file.name) if pq.file else ''
         fpath = pq.file.path if pq.file and os.path.exists(pq.file.path) else None
-        if pq.exam_type == 'Marking Scheme' or is_marking_scheme_file(fpath, fname):
+        if pq.exam_type == 'Marking Scheme' or is_marking_scheme_file(fpath, fname) or not is_valid_document_file(fpath):
             if fpath and os.path.exists(fpath):
                 try:
                     os.remove(fpath)
@@ -85,7 +105,7 @@ def seed_comprehensive_resources():
                     pass
             pq.delete()
             removed_ms += 1
-    print(f"Removed {removed_ms} marking-scheme record(s).")
+    print(f"Removed {removed_ms} marking-scheme / invalid record(s).")
 
     print("Recursively scanning Past Qs directory for clean university exam papers...")
     # Walk all files in Past Qs
@@ -98,6 +118,8 @@ def seed_comprehensive_resources():
             fpath = os.path.join(root, fname)
             if is_marking_scheme_file(fpath, fname):
                 skipped_ms += 1
+                continue
+            if not is_valid_document_file(fpath):
                 continue
 
             # Determine department

@@ -29,6 +29,47 @@ const LEVEL_OPTIONS = [
   { label: '400 Level', value: '400L' },
 ];
 
+const escapeHtml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const buildFallbackReaderHtml = (doc, isDark) => {
+  if (!doc) return '';
+  if (doc.html) return doc.html;
+
+  const bg = isDark ? '#0B1326' : '#EEF2F6';
+  const paperBg = isDark ? '#151E32' : '#FFFFFF';
+  const border = isDark ? '#26334D' : '#DCE3EC';
+  const text = isDark ? '#E2E8F0' : '#111827';
+  const muted = isDark ? '#94A3B8' : '#64748B';
+  const accent = isDark ? '#34D399' : '#00503A';
+
+  if (doc.file_type === 'pdf' && doc.file_url) {
+    const safeUrl = encodeURIComponent(doc.file_url);
+    return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head><body style="margin:0;background:${bg};height:100vh;"><iframe src="https://docs.google.com/gview?embedded=true&url=${safeUrl}" style="width:100%;height:100%;border:none;"></iframe></body></html>`;
+  }
+
+  if (Array.isArray(doc.blocks) && doc.blocks.length > 0) {
+    const body = doc.blocks
+      .map((blk) => {
+        const safe = escapeHtml(blk.text || '');
+        if (blk.type === 'heading') return `<h3 style="color:${accent};margin:14px 0 6px;">${safe}</h3>`;
+        if (blk.type === 'table_row') {
+          return `<div style="border:1px solid ${border};padding:7px 9px;border-radius:6px;margin:6px 0;font-size:12.5px;color:${muted};">${safe}</div>`;
+        }
+        return `<p style="margin:0 0 9px;line-height:1.6;">${safe}</p>`;
+      })
+      .join('');
+
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=4.0,user-scalable=yes"/></head><body style="margin:0;padding:12px 10px 28px;background:${bg};color:${text};font-family:-apple-system,Roboto,sans-serif;font-size:14.5px;"><article style="max-width:780px;margin:0 auto;background:${paperBg};border:1px solid ${border};border-radius:10px;padding:18px;"><header style="border-bottom:2px solid ${accent};padding-bottom:10px;margin-bottom:14px;"><div style="font-weight:800;color:${accent};font-size:15px;">${escapeHtml(doc.title || '')}</div><div style="font-size:11.5px;color:${muted};">${escapeHtml(doc.subtitle || '')}</div></header>${body}</article></body></html>`;
+  }
+
+  return '';
+};
+
 export const ResourceVaultScreen = ({ navigation }) => {
   const { theme, isDark } = useTheme();
   const { studentProfile, refreshProfile } = useAuth();
@@ -472,46 +513,55 @@ export const ResourceVaultScreen = ({ navigation }) => {
             )}
           </View>
 
-          {viewerLoading ? (
-            <View style={styles.readerLoadingWrap}>
-              <ActivityIndicator size="large" color={theme.primary} />
-              <Text style={[styles.emptyText, { color: theme.textMuted, marginTop: 10 }]}>
-                Opening document reader...
-              </Text>
-            </View>
-          ) : viewerDoc?.html ? (
-            Platform.OS === 'web' ? (
-              <iframe
-                title={viewerDoc.title || 'Document Reader'}
-                srcDoc={viewerDoc.html}
-                style={{ flex: 1, width: '100%', height: '100%', border: 'none' }}
-              />
-            ) : (
-              <WebView
-                originWhitelist={['*']}
-                source={{ html: viewerDoc.html }}
-                style={styles.webView}
-                javaScriptEnabled
-                domStorageEnabled
-                scalesPageToFit
-                builtInZoomControls
-                displayZoomControls={false}
-                startInLoadingState
-                renderLoading={() => (
-                  <View style={styles.readerLoadingWrap}>
-                    <ActivityIndicator size="large" color={theme.primary} />
-                  </View>
-                )}
-              />
-            )
-          ) : (
-            <View style={styles.readerLoadingWrap}>
-              <Ionicons name="document-text-outline" size={40} color={theme.textMuted} />
-              <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                Preview unavailable for this file. Tap Download below to save it to your device.
-              </Text>
-            </View>
-          )}
+          {(() => {
+            const readerHtml = buildFallbackReaderHtml(viewerDoc, isDark);
+            if (viewerLoading) {
+              return (
+                <View style={styles.readerLoadingWrap}>
+                  <ActivityIndicator size="large" color={theme.primary} />
+                  <Text style={[styles.emptyText, { color: theme.textMuted, marginTop: 10 }]}>
+                    Opening document reader...
+                  </Text>
+                </View>
+              );
+            }
+            if (readerHtml) {
+              return Platform.OS === 'web' ? (
+                <iframe
+                  title={viewerDoc?.title || 'Document Reader'}
+                  srcDoc={readerHtml}
+                  style={{ flex: 1, width: '100%', height: '100%', border: 'none' }}
+                />
+              ) : (
+                <WebView
+                  originWhitelist={['*']}
+                  source={{ html: readerHtml }}
+                  style={styles.webView}
+                  javaScriptEnabled
+                  domStorageEnabled
+                  mixedContentMode="compatibility"
+                  allowFileAccess
+                  scalesPageToFit
+                  builtInZoomControls
+                  displayZoomControls={false}
+                  startInLoadingState
+                  renderLoading={() => (
+                    <View style={styles.readerLoadingWrap}>
+                      <ActivityIndicator size="large" color={theme.primary} />
+                    </View>
+                  )}
+                />
+              );
+            }
+            return (
+              <View style={styles.readerLoadingWrap}>
+                <Ionicons name="document-text-outline" size={40} color={theme.textMuted} />
+                <Text style={[styles.emptyText, { color: theme.textMuted }]}>
+                  Preview unavailable for this file. Tap Download below to save it to your device.
+                </Text>
+              </View>
+            );
+          })()}
 
           {/* Download Action Inside the Viewed Page */}
           <View style={[styles.viewerFooter, { backgroundColor: theme.card, borderTopColor: theme.cardBorder, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
