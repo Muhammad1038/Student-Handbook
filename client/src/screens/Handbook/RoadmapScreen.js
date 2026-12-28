@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, RefreshControl,
-  Modal, TextInput, Alert, ActivityIndicator, Image
+  Modal, TextInput, Alert, ActivityIndicator, Image, Pressable
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
@@ -115,19 +115,43 @@ export const RoadmapScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.topBarRight}>
-          <View style={[styles.statChip, { backgroundColor: isDark ? '#78350F' : '#FEF3C7' }]}>
+          <Pressable
+            onPress={() => {
+              const days = studentProfile?.current_streak || 1;
+              Alert.alert(
+                'Daily Study Streak',
+                `You have been active for ${days} consecutive ${days === 1 ? 'day' : 'days'}.\n\nStudy across 3 consecutive days to unlock the 3-Day Quest Streak badge (+30 XP).`
+              );
+            }}
+            style={({ pressed }) => [
+              styles.statChip,
+              { backgroundColor: isDark ? '#78350F' : '#FEF3C7', opacity: pressed ? 0.75 : 1 }
+            ]}
+          >
             <Ionicons name="flame" size={13} color={isDark ? '#FDE68A' : '#B45309'} />
             <Text style={[styles.statChipText, { color: isDark ? '#FDE68A' : '#92400E' }]}>
-              {studentProfile?.current_streak || 1}
+              {studentProfile?.current_streak || 1}d streak
             </Text>
-          </View>
+          </Pressable>
 
-          <View style={[styles.statChip, { backgroundColor: isDark ? '#064E3B' : '#DCFCE7' }]}>
+          <Pressable
+            onPress={() => {
+              const xp = studentProfile?.total_xp || 0;
+              Alert.alert(
+                'Experience Points (XP)',
+                `Total XP: ${xp} XP\n\nEarn XP by passing handbook module quizzes (≥70%), linking your official matriculation number (+50 XP), unlocking milestone badges, and downloading past questions (+15 XP).`
+              );
+            }}
+            style={({ pressed }) => [
+              styles.statChip,
+              { backgroundColor: isDark ? '#064E3B' : '#DCFCE7', opacity: pressed ? 0.75 : 1 }
+            ]}
+          >
             <Ionicons name="sparkles" size={12} color={isDark ? '#6EE7B7' : '#15803D'} />
             <Text style={[styles.statChipText, { color: isDark ? '#6EE7B7' : '#15803D' }]}>
               {studentProfile?.total_xp || 0} XP
             </Text>
-          </View>
+          </Pressable>
         </View>
       </View>
 
