@@ -125,6 +125,11 @@ export const ResourceVaultScreen = ({ navigation }) => {
     }
   }, [fetchResources, isTempId]);
 
+  const formatPqDisplayTitle = (code = '', title = '') => {
+    if (!title) return code;
+    return title.toUpperCase().startsWith(code.toUpperCase()) ? title : `${code} — ${title}`;
+  };
+
   const handleOpenPqInApp = async (pq) => {
     Keyboard.dismiss();
     setViewerVisible(true);
@@ -132,7 +137,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
     setViewerDoc({
       kind: 'pq',
       id: pq.id,
-      title: `${pq.course_code} — ${pq.course_title}`,
+      title: formatPqDisplayTitle(pq.course_code, pq.course_title),
       subtitle: `${pq.department_code} • ${pq.session} • ${pq.semester}`,
       blocks: [],
     });
@@ -142,7 +147,7 @@ export const ResourceVaultScreen = ({ navigation }) => {
       setViewerDoc({
         kind: 'pq',
         ...res.data,
-        title: `${res.data.course_code} — ${res.data.course_title}`,
+        title: formatPqDisplayTitle(res.data.course_code, res.data.course_title),
         subtitle: `${res.data.department_code} • ${res.data.level} • ${res.data.session}`,
       });
     } catch (err) {

@@ -27,6 +27,71 @@ MARKING_SCHEME_CONTENT_KEYWORDS = [
     'answer key',
 ]
 
+# Official course titles extracted directly from the inside header of each exam paper
+AUTHENTIC_COURSE_TITLES = {
+    'COS 101': 'Introduction to Computing',
+    'COS 102': 'Problem Solving',
+    'COS 201': 'Computer Programming I',
+    'COS 202': 'Computer Programming II',
+    'CSC 1210': 'Introduction to ICT',
+    'CSC 2208': 'Discrete Structures',
+    'CSC 223': 'Strategic Information System Management',
+    'CSC 2305': 'Operating System I',
+    'CSC 235': 'Business Process Modeling',
+    'CSC 301': 'Data Structures',
+    'CSC 315': 'Internet Programming',
+    'CSC 3209': 'Formal Methods and Software Development',
+    'CSC 3213': 'Operations Research',
+    'CSC 3305': 'Computer Architecture',
+    'CSC 3309': 'Application of Computer in Science',
+    'CSC 3311': 'Algorithms and Complexity Analysis',
+    'CSC 3413': 'Survey of Programming Languages',
+    'CSC 4209': 'Human-Computer Interaction',
+    'CSC 4302': 'Database Management System II',
+    'CSC 4304': 'Data Communication and Networking',
+    'CSC 4305': 'Artificial Intelligence',
+    'CSC 4309': 'Operating Systems II',
+    'CSC 4311': 'Computer Architecture II',
+    'CSC 4316': 'Project Management',
+    'CSC 4401': 'Software Engineering',
+    'CYB 101': 'Introduction to Malware & Social Engineering',
+    'CYB 102': 'Introduction to Data Protection & Regulations',
+    'CYB 104': 'Introduction to Cloud Computing',
+    'CYB 204': 'Python Programming',
+    'CYB 208': 'Fundamentals of Networking',
+    'CYB 301': 'Cryptographic Techniques',
+    'CYB 307': 'Scientific Writing',
+    'CYB 309': 'Operations & Incident Response',
+    'CYB 311': 'Blockchain Technology',
+    'CYB 3207': 'Information Security Engineering',
+    'CYB 3209': 'Systems Security',
+    'CYB 4205': 'Cloud Computing Security',
+    'EEP 4206': 'Cyberpreneurship and Media Law',
+    'ICT 114': 'Introduction to Open-Source Applications',
+    'ICT 4301': 'Database Management Systems',
+    'IFT 211': 'Digital Logic Design',
+    'INS 204': 'Systems Analysis and Design',
+    'ITC 1301': 'Introduction to Information Systems',
+    'ITC 2212': 'Computer Scientist and Society',
+    'ITC 2301': 'Visual Basic Workshop',
+    'ITC 2308': 'Human-Computer Interaction',
+    'ITC 2311': 'Systems Analysis and Design',
+    'ITC 2313': 'Information Storage and Management',
+    'ITC 2314': 'Computer System Theory',
+    'ITC 3211': 'Introduction to Information Systems I',
+    'ITC 3305': 'Satellite Communication',
+    'ITC 3309': 'Object-Oriented Programming with Java',
+    'ITC 4205': 'Introduction to Cloud Computing',
+    'ITC 4324': 'Information Systems Analysis and Design',
+}
+
+# Papers whose filename lacked or obscured their real inside course code/department
+FILENAME_COURSE_OVERRIDES = {
+    'NUK-CYB_2024-2025_Session_Exam.docx': ('CYB 204', 'CYB', '200L'),
+    'Database_QP_2025-2026.docx': ('ICT 4301', 'ICT', '400L'),
+    'INTERNET_PROGRAMMING.docx': ('CSC 315', 'CSC', '300L'),
+}
+
 
 def is_valid_document_file(fpath):
     """Returns True if fpath exists and is a non-empty, valid document (not a 0-byte or dummy placeholder)."""
@@ -192,6 +257,49 @@ def seed_comprehensive_resources():
             added_count += 1
 
     print(f"Catalogued {added_count} clean exam papers (ignored {skipped_ms} marking-scheme files). Total clean PQs in DB: {PastQuestion.objects.count()}")
+
+    # Re-align misfiled papers and normalize all Course titles to "<CODE> — <Official Paper Title>"
+    dept_map = {'SEN': dept_se, 'CSC': dept_cs, 'CYB': dept_cyb, 'ICT': dept_ict}
+    for pq in PastQuestion.objects.select_related('course', 'course__department').all():
+        bname = os.path.basename(pq.file.name) if pq.file else ''
+        if bname in FILENAME_COURSE_OVERRIDES:
+            true_code, true_dept_code, true_level = FILENAME_COURSE_OVERRIDES[bname]
+            true_dept = dept_map[true_dept_code]
+            official_name = AUTHENTIC_COURSE_TITLES.get(true_code, pq.course.title)
+            true_course, _ = Course.objects.update_or_create(
+                code=true_code,
+                defaults={
+                    'department': true_dept,
+                    'title': f"{true_code} — {official_name}",
+                    'level': true_level,
+                    'semester': pq.course.semester,
+                    'credit_units': pq.course.credit_units,
+                    'synopsis': f'Accredited course in {true_dept.name}.',
+                }
+            )
+            if pq.course_id != true_course.id:
+                pq.course = true_course
+                pq.save(update_fields=['course'])
+
+    updated_titles = 0
+    for course in Course.objects.all():
+        official = AUTHENTIC_COURSE_TITLES.get(course.code)
+        if official:
+            formatted = f"{course.code} — {official}"
+            if course.title != formatted:
+                course.title = formatted
+                course.save(update_fields=['title'])
+                updated_titles += 1
+        elif re.search(r'marking\s*schem|\bms\b|questions\s+and\s+answers', course.title, re.I):
+            cleaned = re.sub(r'(?i)\b(marking\s*schem\w*|ms|questions\s+and\s+answers)\b', '', course.title)
+            cleaned = re.sub(r'\s+', ' ', cleaned).strip(' -_')
+            course.title = cleaned or course.code
+            course.save(update_fields=['title'])
+            updated_titles += 1
+
+    # Clean up bogus placeholder course code (CYB 2024 from year) if it has no past questions
+    Course.objects.filter(code='CYB 2024', past_questions__isnull=True).delete()
+    print(f"Normalized {updated_titles} course title(s) from inside exam papers (zero marking-scheme titles).")
 
     # Seed Curricula
     print("\nVerifying Department Curricula from workspace...")

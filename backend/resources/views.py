@@ -245,7 +245,7 @@ class PastQuestionPreviewView(APIView):
         file_exists = bool(pq.file and os.path.exists(pq.file.path))
         file_url = request.build_absolute_uri(pq.file.url) if pq.file else None
         dark_mode = request.query_params.get('theme') == 'dark'
-        title = f"{pq.course.code} — {pq.course.title}"
+        title = pq.course.title if pq.course.title.upper().startswith(pq.course.code.upper()) else f"{pq.course.code} — {pq.course.title}"
         subtitle = f"{pq.course.department.code} • {pq.course.level} • {pq.session} • {pq.semester}"
 
         preview = extract_document_preview(pq.file.path) if file_exists else {'file_type': 'unknown', 'blocks': [], 'truncated': False}
