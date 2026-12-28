@@ -273,7 +273,7 @@ export const RegisterScreen = ({ navigation }) => {
                     ref={fullNameRef}
                     value={fullName}
                     onChangeText={setFullName}
-                    placeholder="Surname and first name"
+                    placeholder="First name and surname"
                     placeholderTextColor={theme.textMuted}
                     autoCapitalize="words"
                     returnKeyType="next"
