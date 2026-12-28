@@ -17,38 +17,35 @@
   <style>
     .nwu-kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      margin-bottom: 22px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
     }
     .nwu-kpi-card {
       background: var(--darkened-bg, #FFFFFF);
       border: 1px solid var(--hairline-color, #E2E8F0);
-      border-left: 4px solid #00503A;
       border-radius: 10px;
-      padding: 14px 16px;
-    }
-    .nwu-kpi-card.amber {
-      border-left-color: #D97706;
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .nwu-kpi-label {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: var(--body-quiet-color, #64748B);
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
     .nwu-kpi-value {
-      font-size: 26px;
-      font-weight: 800;
+      font-size: 28px;
+      font-weight: 700;
       line-height: 1.1;
-      color: var(--body-fg, #0F172A);
+      color: var(--body-loud-color, #0F172A);
     }
     .nwu-kpi-sub {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--body-quiet-color, #64748B);
-      margin-top: 5px;
+      margin-top: 6px;
     }
   </style>
 
@@ -56,13 +53,13 @@
     <div class="nwu-kpi-card">
       <div class="nwu-kpi-label">Registered Students</div>
       <div class="nwu-kpi-value">{{ nwu_kpis.total_students }}</div>
-      <div class="nwu-kpi-sub">{{ nwu_kpis.matric_students }} Matric • {{ nwu_kpis.fresh_students }} Fresh</div>
+      <div class="nwu-kpi-sub">{{ nwu_kpis.matric_students }} Matriculated • {{ nwu_kpis.fresh_students }} Fresh</div>
     </div>
 
-    <div class="nwu-kpi-card amber">
+    <div class="nwu-kpi-card">
       <div class="nwu-kpi-label">100% Completed</div>
       <div class="nwu-kpi-value">{{ nwu_kpis.completed_students }}</div>
-      <div class="nwu-kpi-sub">All {{ nwu_kpis.total_modules }} handbook modules passed</div>
+      <div class="nwu-kpi-sub">Passed all {{ nwu_kpis.total_modules }} handbook modules</div>
     </div>
 
     <div class="nwu-kpi-card">
@@ -71,7 +68,7 @@
       <div class="nwu-kpi-sub">QR-verified official PDFs</div>
     </div>
 
-    <div class="nwu-kpi-card amber">
+    <div class="nwu-kpi-card">
       <div class="nwu-kpi-label">Resource Vault</div>
       <div class="nwu-kpi-value">{{ nwu_kpis.total_past_questions }}</div>
       <div class="nwu-kpi-sub">Exam papers • {{ nwu_kpis.total_curricula }} Curriculum docs</div>

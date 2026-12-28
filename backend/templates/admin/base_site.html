@@ -6,55 +6,170 @@
 {{ block.super }}
 <style>
   :root {
-    --primary: #00503A;
-    --secondary: #003D2C;
-    --accent: #FBBF24;
-    --link-fg: #00503A;
-    --link-hover-color: #047857;
-    --header-bg: #00503A;
-    --header-color: #FFFFFF;
-    --breadcrumbs-bg: #003D2C;
-    --button-bg: #00503A;
-    --button-hover-bg: #047857;
-    --default-button-bg: #006A4E;
-    --default-button-hover-bg: #047857;
+    --primary: #0F5132;
+    --secondary: #1E293B;
+    --accent: #CBD5E1;
+    --primary-fg: #FFFFFF;
+    --body-fg: #0F172A;
+    --body-bg: #F8FAFC;
+    --body-quiet-color: #64748B;
+    --body-loud-color: #020617;
+    --header-color: #F8FAFC;
+    --header-branding-color: #FFFFFF;
+    --header-bg: #0F172A;
+    --header-link-color: #E2E8F0;
+    --breadcrumbs-fg: #CBD5E1;
+    --breadcrumbs-link-fg: #FFFFFF;
+    --breadcrumbs-bg: #1E293B;
+    --link-fg: #0F5132;
+    --link-hover-color: #0B3D25;
+    --link-selected-fg: #0F5132;
+    --hairline-color: #E2E8F0;
+    --border-color: #CBD5E1;
+    --darkened-bg: #FFFFFF;
+    --selected-bg: #ECFDF5;
+    --selected-row: #F0FDF4;
+    --button-fg: #FFFFFF;
+    --button-bg: #0F5132;
+    --button-hover-bg: #0B3D25;
+    --default-button-bg: #0F172A;
+    --default-button-hover-bg: #1E293B;
+    --close-button-bg: #475569;
+    --close-button-hover-bg: #334155;
+    --delete-button-bg: #B91C1C;
+    --delete-button-hover-bg: #991B1B;
   }
+
   html[data-theme="dark"] {
-    --primary: #065F46;
-    --secondary: #064E3B;
+    --primary: #15803D;
+    --secondary: #1E293B;
+    --body-fg: #E2E8F0;
+    --body-bg: #0B1120;
+    --body-quiet-color: #94A3B8;
+    --body-loud-color: #F8FAFC;
+    --header-bg: #0F172A;
+    --breadcrumbs-bg: #111827;
     --link-fg: #6EE7B7;
     --link-hover-color: #A7F3D0;
-    --header-bg: #064E3B;
-    --breadcrumbs-bg: #0B1326;
-    --button-bg: #059669;
-    --button-hover-bg: #047857;
+    --hairline-color: #1F2937;
+    --border-color: #334155;
+    --darkened-bg: #111827;
+    --selected-bg: #064E3B;
+    --selected-row: #132238;
+    --button-bg: #0F5132;
+    --button-hover-bg: #15803D;
+    --default-button-bg: #1E293B;
+    --default-button-hover-bg: #334155;
   }
-  #site-name a {
-    font-weight: 800;
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  #header {
+    padding: 12px 28px;
+    border-bottom: 1px solid #1E293B;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  }
+
+  .nwu-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+  }
+
+  .nwu-logo-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    padding: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    flex-shrink: 0;
+  }
+
+  .nwu-logo-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .nwu-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .nwu-brand-title {
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .nwu-brand-sub {
+    color: #94A3B8;
+    font-size: 11px;
+    font-weight: 500;
     letter-spacing: 0.2px;
   }
-  .nwu-top-link {
+
+  .nwu-verify-btn {
     display: inline-block;
-    margin-left: 12px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: rgba(251, 191, 36, 0.2);
-    color: #FDE68A !important;
-    font-size: 11px;
-    font-weight: 700;
+    margin-left: 16px;
+    padding: 5px 11px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #E2E8F0 !important;
+    font-size: 11.5px;
+    font-weight: 600;
     text-decoration: none;
-    vertical-align: middle;
+    transition: background 0.15s ease;
   }
-  .nwu-top-link:hover {
-    background: rgba(251, 191, 36, 0.35);
+
+  .nwu-verify-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .module {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--hairline-color);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  .module caption, .module h2 {
+    background: var(--secondary);
+    color: #F8FAFC;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.4px;
+    padding: 10px 14px;
+  }
+
+  .module caption a.section {
+    color: #F8FAFC !important;
   }
 </style>
 {% endblock %}
 
 {% block branding %}
-<div id="site-name">
-  <a href="{% url 'admin:index' %}">HandbookNWU • Student Affairs Admin</a>
-  <a class="nwu-top-link" href="/verify/" target="_blank">QR Verification Portal ↗</a>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+  <a href="{% url 'admin:index' %}" class="nwu-brand">
+    <span class="nwu-logo-badge">
+      <img src="/media/branding/school_logo.png" alt="Northwest University, Kano Crest">
+    </span>
+    <span class="nwu-brand-text">
+      <span class="nwu-brand-title">HandbookNWU</span>
+      <span class="nwu-brand-sub">Northwest University, Kano • Student Affairs Admin</span>
+    </span>
+  </a>
+  <a class="nwu-verify-btn" href="/verify/" target="_blank">QR Verification Registry ↗</a>
 </div>
 {% endblock %}
 
