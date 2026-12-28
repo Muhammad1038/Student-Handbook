@@ -31,10 +31,10 @@ const DEPT_CODE_TO_NAME = {
 };
 
 const DEPARTMENT_OPTIONS = [
-  { label: 'Software Engineering', value: 'Software Engineering', subtitle: 'Code: SEN (e.g. UG22SEN1031)', icon: 'code-slash-outline' },
-  { label: 'Computer Science', value: 'Computer Science', subtitle: 'Code: CSC (e.g. UG22CSC1031)', icon: 'terminal-outline' },
-  { label: 'Cybersecurity', value: 'Cybersecurity', subtitle: 'Code: CYB (e.g. UG22CYB1031)', icon: 'shield-checkmark-outline' },
-  { label: 'Information & Comm. Tech. (ICT)', value: 'Information and Communication Technology', subtitle: 'Code: ICT (e.g. UG22ICT1031)', icon: 'hardware-chip-outline' },
+  { label: 'Software Engineering', value: 'Software Engineering', icon: 'code-slash-outline' },
+  { label: 'Computer Science', value: 'Computer Science', icon: 'terminal-outline' },
+  { label: 'Cybersecurity', value: 'Cybersecurity', icon: 'shield-checkmark-outline' },
+  { label: 'Information & Comm. Tech. (ICT)', value: 'Information and Communication Technology', icon: 'hardware-chip-outline' },
 ];
 
 const LEVEL_OPTIONS = [
@@ -199,16 +199,13 @@ export const RegisterScreen = ({ navigation }) => {
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             >
-              {/* Clean Header with Official School Logo */}
+              {/* Minimal Header with Official School Logo */}
               <View style={styles.header}>
                 <View style={[styles.crestIcon, { backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: theme.cardBorder }]}>
                   <Image source={SCHOOL_LOGO} style={styles.logoImg} resizeMode="contain" />
                 </View>
                 <Text style={[styles.title, { color: theme.textPrimary }]}>
-                  Create Student Account
-                </Text>
-                <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-                  Select your student status and complete your academic details
+                  Create Account
                 </Text>
               </View>
 
@@ -225,7 +222,7 @@ export const RegisterScreen = ({ navigation }) => {
                     styles.segmentText,
                     { color: idType === 'MATRIC' ? '#FFFFFF' : theme.textMuted }
                   ]}>
-                    Active Student (Matric)
+                    Matric Student
                   </Text>
                 </Pressable>
 
@@ -240,22 +237,22 @@ export const RegisterScreen = ({ navigation }) => {
                     styles.segmentText,
                     { color: idType === 'TEMP_ID' ? '#FFFFFF' : theme.textMuted }
                   ]}>
-                    Fresh Student (JAMB)
+                    Fresh Student
                   </Text>
                 </Pressable>
               </View>
 
-              {/* Structured Form Card */}
+              {/* Minimal Form Card */}
               <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
                 {/* Identifier Input */}
                 <View style={styles.inputGroup}>
                   <Text style={[styles.label, { color: theme.textPrimary }]}>
-                    {idType === 'TEMP_ID' ? 'JAMB Registration Number' : 'Official Matriculation Number'}
+                    {idType === 'TEMP_ID' ? 'JAMB Number' : 'Matric Number'}
                   </Text>
                   <TextInput
                     value={identifier}
                     onChangeText={handleIdentifierChange}
-                    placeholder={idType === 'TEMP_ID' ? 'e.g. 202652587398JA' : 'e.g. UG22SEN1031'}
+                    placeholder={idType === 'TEMP_ID' ? '202652587398JA' : 'UG22SEN1031'}
                     placeholderTextColor={theme.textMuted}
                     autoCapitalize="characters"
                     autoCorrect={false}
@@ -267,21 +264,16 @@ export const RegisterScreen = ({ navigation }) => {
                       { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.textPrimary }
                     ]}
                   />
-                  <Text style={[styles.helperText, { color: theme.textMuted }]}>
-                    {idType === 'TEMP_ID'
-                      ? '12 digits + 2 letters. Unlocks orientation Modules 1–3.'
-                      : 'Department auto-aligns with your registration code (SEN, CSC, CYB, ICT).'}
-                  </Text>
                 </View>
 
-                {/* Full Legal Name */}
+                {/* Full Name */}
                 <View style={styles.inputGroup}>
-                  <Text style={[styles.label, { color: theme.textPrimary }]}>Full Legal Name</Text>
+                  <Text style={[styles.label, { color: theme.textPrimary }]}>Full Name</Text>
                   <TextInput
                     ref={fullNameRef}
                     value={fullName}
                     onChangeText={setFullName}
-                    placeholder="Enter surname and first name"
+                    placeholder="Surname and first name"
                     placeholderTextColor={theme.textMuted}
                     autoCapitalize="words"
                     returnKeyType="next"
@@ -294,32 +286,25 @@ export const RegisterScreen = ({ navigation }) => {
                   />
                 </View>
 
-                {/* Department & Level Dropdowns (Active Matriculated Students Only) */}
-                {idType === 'MATRIC' ? (
+                {/* Department & Level Dropdowns (Matric Students Only) */}
+                {idType === 'MATRIC' && (
                   <>
                     <SelectDropdown
                       label="Department"
                       value={department}
-                      placeholder="Select your department"
+                      placeholder="Select department"
                       options={DEPARTMENT_OPTIONS}
                       onSelect={setDepartment}
                     />
 
                     <SelectDropdown
-                      label="Academic Level"
+                      label="Level"
                       value={level}
-                      placeholder="Select your level"
+                      placeholder="Select level"
                       options={LEVEL_OPTIONS}
                       onSelect={setLevel}
                     />
                   </>
-                ) : (
-                  <View style={[styles.freshInfoBox, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder }]}>
-                    <Ionicons name="information-circle-outline" size={16} color={theme.primary} />
-                    <Text style={[styles.freshInfoText, { color: theme.textSecondary }]}>
-                      Fresh students start at 100 Level. Your department will be automatically assigned once you link your official Matriculation Number.
-                    </Text>
-                  </View>
                 )}
 
                 {/* Password with Visibility Toggle */}
@@ -429,14 +414,9 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   title: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '800',
     letterSpacing: -0.3,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 13,
-    textAlign: 'center',
   },
   segmentedWrapper: {
     flexDirection: 'row',
@@ -483,10 +463,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 14,
   },
-  helperText: {
-    fontSize: 11,
-    lineHeight: 15,
-  },
   passwordRow: {
     height: 48,
     borderWidth: 1.2,
@@ -503,19 +479,6 @@ const styles = StyleSheet.create({
   },
   eyeBtn: {
     padding: 6,
-  },
-  freshInfoBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  freshInfoText: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 17,
   },
   footerRow: {
     flexDirection: 'row',
