@@ -1,0 +1,61 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{{ title }} | HandbookNWU Admin{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  :root {
+    --primary: #00503A;
+    --secondary: #003D2C;
+    --accent: #FBBF24;
+    --link-fg: #00503A;
+    --link-hover-color: #047857;
+    --header-bg: #00503A;
+    --header-color: #FFFFFF;
+    --breadcrumbs-bg: #003D2C;
+    --button-bg: #00503A;
+    --button-hover-bg: #047857;
+    --default-button-bg: #006A4E;
+    --default-button-hover-bg: #047857;
+  }
+  html[data-theme="dark"] {
+    --primary: #065F46;
+    --secondary: #064E3B;
+    --link-fg: #6EE7B7;
+    --link-hover-color: #A7F3D0;
+    --header-bg: #064E3B;
+    --breadcrumbs-bg: #0B1326;
+    --button-bg: #059669;
+    --button-hover-bg: #047857;
+  }
+  #site-name a {
+    font-weight: 800;
+    letter-spacing: 0.2px;
+  }
+  .nwu-top-link {
+    display: inline-block;
+    margin-left: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.2);
+    color: #FDE68A !important;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    vertical-align: middle;
+  }
+  .nwu-top-link:hover {
+    background: rgba(251, 191, 36, 0.35);
+  }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}">HandbookNWU • Student Affairs Admin</a>
+  <a class="nwu-top-link" href="/verify/" target="_blank">QR Verification Portal ↗</a>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
