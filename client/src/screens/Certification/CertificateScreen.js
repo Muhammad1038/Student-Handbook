@@ -200,7 +200,10 @@ export const CertificateScreen = ({ navigation }) => {
               </Pressable>
 
               <View style={styles.sealBox}>
-                <Text style={styles.sealStampText}>★ OFFICIAL SEAL ★</Text>
+                <View style={styles.sealRow}>
+                  <Ionicons name="shield-checkmark" size={11} color="#D97706" />
+                  <Text style={styles.sealStampText}>OFFICIAL SEAL</Text>
+                </View>
                 <Text style={styles.sealSubText}>STUDENT AFFAIRS</Text>
               </View>
             </View>
@@ -252,7 +255,8 @@ export const CertificateScreen = ({ navigation }) => {
         {isApproved && (
           <>
             <TactileButton
-              title={downloading ? 'Downloading PDF...' : 'Download Official Certificate (PDF) 📥'}
+              title={downloading ? 'Downloading PDF...' : 'Download Official Certificate (PDF)'}
+              icon={<Ionicons name="download-outline" size={18} color="#FFFFFF" />}
               onPress={handleDownloadPdf}
               disabled={downloading}
               style={{ marginTop: 16 }}
@@ -260,22 +264,27 @@ export const CertificateScreen = ({ navigation }) => {
             <TactileButton
               title={verifying ? 'Verifying...' : 'Verify Certificate Authenticity'}
               variant="secondary"
+              icon={<Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF" />}
               onPress={handleVerifyInApp}
               disabled={verifying}
               style={{ marginTop: 10 }}
             />
             {!!downloadedUri && (
-              <Text style={[styles.savedNote, { color: theme.primary }]}>
-                ✓ Saved in-app and ready to share/save to Files.
-              </Text>
+              <View style={styles.savedNoteRow}>
+                <Ionicons name="checkmark-circle" size={15} color={theme.primary} />
+                <Text style={[styles.savedNote, { color: theme.primary }]}>
+                  Saved directly to your device Downloads folder.
+                </Text>
+              </View>
             )}
           </>
         )}
 
         {!isApproved && !isPending && isCompleted && (
           <TactileButton
-            title={requesting ? 'Submitting Request...' : 'Request Official Certificate 🎓'}
+            title={requesting ? 'Issuing Certificate...' : 'Get Official Certificate'}
             variant="secondary"
+            icon={<Ionicons name="ribbon-outline" size={18} color="#FFFFFF" />}
             onPress={handleRequestCertificate}
             disabled={requesting}
             style={{ marginTop: 16 }}
@@ -284,7 +293,8 @@ export const CertificateScreen = ({ navigation }) => {
 
         {!isCompleted && (
           <TactileButton
-            title="Continue Learning on Roadmap →"
+            title="Continue Learning on Roadmap"
+            icon={<Ionicons name="map-outline" size={18} color="#FFFFFF" />}
             onPress={() => navigation.navigate('RoadmapTab')}
             style={{ marginTop: 16 }}
           />
@@ -472,6 +482,11 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-6deg' }],
     alignItems: 'center',
   },
+  sealRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   sealStampText: {
     color: '#D97706',
     fontSize: 9,
@@ -530,11 +545,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 15,
   },
+  savedNoteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 10,
+  },
   savedNote: {
     fontSize: 12,
     fontWeight: '700',
-    textAlign: 'center',
-    marginTop: 10,
   },
   modalOverlay: {
     flex: 1,

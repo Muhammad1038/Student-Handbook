@@ -58,10 +58,10 @@ export const ModuleReaderScreen = ({ route, navigation }) => {
             {moduleData.title}
           </Text>
         </View>
-        <View style={styles.timerChip}>
-          <Ionicons name="time-outline" size={12} color={theme.secondary} />
-          <Text style={[styles.timerText, { color: theme.secondary }]}>
-            {moduleData.estimated_minutes}m
+        <View style={[styles.timerChip, { backgroundColor: isDark ? '#78350F' : '#FEF3C7' }]}>
+          <Ionicons name="time-outline" size={12} color={isDark ? '#FDE68A' : '#B45309'} />
+          <Text style={[styles.timerText, { color: isDark ? '#FDE68A' : '#B45309' }]}>
+            {moduleData.estimated_minutes} min read
           </Text>
         </View>
       </View>
@@ -113,8 +113,9 @@ export const ModuleReaderScreen = ({ route, navigation }) => {
             </View>
 
             <TactileButton
-              title="Take Module Quiz Now 🎯"
+              title="Take Module Quiz Now"
               variant="secondary"
+              icon={<Ionicons name="checkmark-done-circle-outline" size={18} color="#FFFFFF" />}
               onPress={() => navigation.navigate('Quiz', {
                 moduleId: moduleData.id,
                 moduleTitle: moduleData.title,

@@ -75,8 +75,8 @@ export const RoadmapScreen = ({ navigation }) => {
       setUpgradeModalVisible(false);
       setNewMatricNumber('');
       Alert.alert(
-        'Congratulations! 🎓',
-        `${res.message}\n\n+50 XP Milestone bonus awarded! Module 4 is now unlocked!`
+        'Congratulations',
+        `${res.message}\n\n+50 XP Milestone bonus awarded! Module 4 is now unlocked.`
       );
       loadData();
     } catch (err) {
@@ -115,15 +115,16 @@ export const RoadmapScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.topBarRight}>
-          <View style={[styles.statChip, { backgroundColor: isDark ? '#432100' : '#FEF3C7' }]}>
-            <Text style={styles.flameIcon}>🔥</Text>
-            <Text style={[styles.statChipText, { color: isDark ? '#FFB77D' : '#92400E' }]}>
+          <View style={[styles.statChip, { backgroundColor: isDark ? '#78350F' : '#FEF3C7' }]}>
+            <Ionicons name="flame" size={13} color={isDark ? '#FDE68A' : '#B45309'} />
+            <Text style={[styles.statChipText, { color: isDark ? '#FDE68A' : '#92400E' }]}>
               {studentProfile?.current_streak || 1}
             </Text>
           </View>
 
-          <View style={[styles.statChip, { backgroundColor: isDark ? '#006A4E' : '#DCFCE7' }]}>
-            <Text style={[styles.statChipText, { color: isDark ? '#83D7B4' : '#15803D' }]}>
+          <View style={[styles.statChip, { backgroundColor: isDark ? '#064E3B' : '#DCFCE7' }]}>
+            <Ionicons name="sparkles" size={12} color={isDark ? '#6EE7B7' : '#15803D'} />
+            <Text style={[styles.statChipText, { color: isDark ? '#6EE7B7' : '#15803D' }]}>
               {studentProfile?.total_xp || 0} XP
             </Text>
           </View>
@@ -247,7 +248,8 @@ export const RoadmapScreen = ({ navigation }) => {
             </View>
 
             <TactileButton
-              title={upgrading ? 'Upgrading...' : 'Verify & Unlock Module 4 🎓'}
+              title={upgrading ? 'Upgrading...' : 'Verify & Unlock Module 4'}
+              icon={<Ionicons name="school-outline" size={17} color="#FFFFFF" />}
               onPress={handleExecuteUpgrade}
               disabled={upgrading}
               style={{ marginTop: 8 }}

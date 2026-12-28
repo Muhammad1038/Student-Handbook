@@ -49,7 +49,7 @@ export const ProfileScreen = ({ navigation }) => {
       setUpgradeModalVisible(false);
       setNewMatricNumber('');
       Alert.alert(
-        'Matriculation Upgraded! 🎓',
+        'Matriculation Upgraded',
         `${res.message}\n\n+50 XP Milestone added to your profile! Module 4 is now unlocked on your Roadmap.`
       );
       await refreshProfile();
@@ -89,8 +89,35 @@ export const ProfileScreen = ({ navigation }) => {
           </Text>
 
           <View style={styles.idRow}>
-            <View style={[styles.idBadge, { backgroundColor: isTempId ? '#FEF3C7' : '#DCFCE7' }]}>
-              <Text style={[styles.idBadgeText, { color: isTempId ? '#904D00' : '#15803D' }]}>
+            <View
+              style={[
+                styles.idBadge,
+                {
+                  backgroundColor: isTempId
+                    ? (isDark ? '#78350F' : '#FEF3C7')
+                    : (isDark ? '#064E3B' : '#DCFCE7'),
+                },
+              ]}
+            >
+              <Ionicons
+                name={isTempId ? 'time-outline' : 'shield-checkmark'}
+                size={11}
+                color={
+                  isTempId
+                    ? (isDark ? '#FDE68A' : '#904D00')
+                    : (isDark ? '#6EE7B7' : '#15803D')
+                }
+              />
+              <Text
+                style={[
+                  styles.idBadgeText,
+                  {
+                    color: isTempId
+                      ? (isDark ? '#FDE68A' : '#904D00')
+                      : (isDark ? '#6EE7B7' : '#15803D'),
+                  },
+                ]}
+              >
                 {isTempId ? 'TEMPORARY ID' : 'OFFICIAL MATRIC'}
               </Text>
             </View>
@@ -99,7 +126,7 @@ export const ProfileScreen = ({ navigation }) => {
             </Text>
           </View>
 
-          <View style={styles.infoGrid}>
+          <View style={[styles.infoGrid, { borderTopColor: theme.cardBorder }]}>
             <View style={styles.infoCol}>
               <Text style={[styles.infoLabel, { color: theme.textMuted }]}>Department</Text>
               <Text style={[styles.infoVal, { color: theme.textPrimary }]}>{studentProfile?.department}</Text>
@@ -107,6 +134,21 @@ export const ProfileScreen = ({ navigation }) => {
             <View style={styles.infoCol}>
               <Text style={[styles.infoLabel, { color: theme.textMuted }]}>Academic Level</Text>
               <Text style={[styles.infoVal, { color: theme.textPrimary }]}>{studentProfile?.level}</Text>
+            </View>
+          </View>
+
+          <View style={[styles.statsRow, { borderTopColor: theme.cardBorder }]}>
+            <View style={[styles.statPill, { backgroundColor: isDark ? '#064E3B' : '#E6F4EA' }]}>
+              <Ionicons name="sparkles" size={14} color={isDark ? '#6EE7B7' : '#00503A'} />
+              <Text style={[styles.statPillText, { color: isDark ? '#6EE7B7' : '#00503A' }]}>
+                {studentProfile?.total_xp || 0} Total XP
+              </Text>
+            </View>
+            <View style={[styles.statPill, { backgroundColor: isDark ? '#78350F' : '#FEF3C7' }]}>
+              <Ionicons name="flame" size={14} color={isDark ? '#FDE68A' : '#B45309'} />
+              <Text style={[styles.statPillText, { color: isDark ? '#FDE68A' : '#B45309' }]}>
+                {studentProfile?.current_streak || 1} Day Streak
+              </Text>
             </View>
           </View>
         </View>
@@ -156,12 +198,12 @@ export const ProfileScreen = ({ navigation }) => {
               style={[
                 styles.themeBtn,
                 { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-                themeMode === 'light' && { borderColor: theme.primaryContainer, backgroundColor: isDark ? '#006A4E30' : '#E2E7FF' }
+                themeMode === 'light' && { borderColor: theme.primary, backgroundColor: isDark ? '#064E3B' : '#E6F4EA' }
               ]}
             >
-              <Ionicons name="sunny" size={18} color={themeMode === 'light' ? theme.primary : theme.textMuted} />
-              <Text style={[styles.themeBtnText, { color: themeMode === 'light' ? theme.primary : theme.textMuted }]}>
-                Light Mode
+              <Ionicons name="sunny-outline" size={17} color={themeMode === 'light' ? theme.primary : theme.textSecondary} />
+              <Text style={[styles.themeBtnText, { color: themeMode === 'light' ? theme.primary : theme.textSecondary }]}>
+                Light
               </Text>
             </Pressable>
 
@@ -170,12 +212,12 @@ export const ProfileScreen = ({ navigation }) => {
               style={[
                 styles.themeBtn,
                 { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-                themeMode === 'dark' && { borderColor: theme.primaryContainer, backgroundColor: isDark ? '#006A4E30' : '#E2E7FF' }
+                themeMode === 'dark' && { borderColor: theme.primary, backgroundColor: isDark ? '#064E3B' : '#E6F4EA' }
               ]}
             >
-              <Ionicons name="moon" size={18} color={themeMode === 'dark' ? theme.primary : theme.textMuted} />
-              <Text style={[styles.themeBtnText, { color: themeMode === 'dark' ? theme.primary : theme.textMuted }]}>
-                Dark Mode
+              <Ionicons name="moon-outline" size={17} color={themeMode === 'dark' ? theme.primary : theme.textSecondary} />
+              <Text style={[styles.themeBtnText, { color: themeMode === 'dark' ? theme.primary : theme.textSecondary }]}>
+                Dark
               </Text>
             </Pressable>
 
@@ -184,12 +226,12 @@ export const ProfileScreen = ({ navigation }) => {
               style={[
                 styles.themeBtn,
                 { borderColor: theme.cardBorder, backgroundColor: theme.surface },
-                themeMode === 'system' && { borderColor: theme.primaryContainer, backgroundColor: isDark ? '#006A4E30' : '#E2E7FF' }
+                themeMode === 'system' && { borderColor: theme.primary, backgroundColor: isDark ? '#064E3B' : '#E6F4EA' }
               ]}
             >
-              <Ionicons name="phone-portrait" size={18} color={themeMode === 'system' ? theme.primary : theme.textMuted} />
-              <Text style={[styles.themeBtnText, { color: themeMode === 'system' ? theme.primary : theme.textMuted }]}>
-                System Auto
+              <Ionicons name="phone-portrait-outline" size={17} color={themeMode === 'system' ? theme.primary : theme.textSecondary} />
+              <Text style={[styles.themeBtnText, { color: themeMode === 'system' ? theme.primary : theme.textSecondary }]}>
+                Auto
               </Text>
             </Pressable>
           </View>
@@ -197,12 +239,21 @@ export const ProfileScreen = ({ navigation }) => {
 
         {/* Milestone Badges Collection */}
         <View style={[styles.settingsCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.sectionHeading, { color: theme.textPrimary }]}>
-            Milestone Badges ({badges.filter(b => b.is_earned).length} / {badges.length})
-          </Text>
-          <Text style={[styles.sectionSub, { color: theme.textMuted }]}>
-            Earned through handbook mastery and orientation excellence
-          </Text>
+          <View style={styles.badgeHeaderRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.sectionHeading, { color: theme.textPrimary }]}>
+                Milestone Badges
+              </Text>
+              <Text style={[styles.sectionSub, { color: theme.textSecondary, marginBottom: 0 }]}>
+                Earned through handbook mastery
+              </Text>
+            </View>
+            <View style={[styles.badgeCountPill, { backgroundColor: isDark ? '#064E3B' : '#E6F4EA' }]}>
+              <Text style={[styles.badgeCountText, { color: isDark ? '#6EE7B7' : '#00503A' }]}>
+                {badges.filter(b => b.is_earned).length} / {badges.length}
+              </Text>
+            </View>
+          </View>
 
           <View style={styles.badgeGrid}>
             {badges.map((b) => (
@@ -210,29 +261,71 @@ export const ProfileScreen = ({ navigation }) => {
                 key={b.id}
                 style={[
                   styles.badgeTile,
-                  { backgroundColor: theme.surface, borderColor: theme.cardBorder },
-                  b.is_earned && {
-                    borderColor: theme.secondary,
-                    backgroundColor: isDark ? '#43210020' : '#FEF3C730'
-                  }
+                  {
+                    backgroundColor: b.is_earned
+                      ? (isDark ? '#1E293B' : '#FFFBEB')
+                      : (isDark ? '#11192C' : '#F8FAFC'),
+                    borderColor: b.is_earned ? theme.secondary : theme.cardBorder,
+                  },
                 ]}
               >
-                <View
+                <View style={styles.badgeTileTop}>
+                  <View
+                    style={[
+                      styles.badgeIconBox,
+                      {
+                        backgroundColor: b.is_earned
+                          ? '#D97706'
+                          : (isDark ? '#25324B' : '#E2E8F0'),
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={b.is_earned ? 'ribbon' : 'lock-closed-outline'}
+                      size={20}
+                      color={b.is_earned ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#64748B')}
+                    />
+                  </View>
+                  <View
+                    style={[
+                      styles.badgeStatusPill,
+                      {
+                        backgroundColor: b.is_earned
+                          ? (isDark ? '#064E3B' : '#DCFCE7')
+                          : (isDark ? '#1E293B' : '#E2E8F0'),
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={b.is_earned ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={10}
+                      color={b.is_earned ? (isDark ? '#6EE7B7' : '#15803D') : theme.textMuted}
+                    />
+                    <Text
+                      style={[
+                        styles.badgeStatusText,
+                        { color: b.is_earned ? (isDark ? '#6EE7B7' : '#15803D') : theme.textMuted },
+                      ]}
+                    >
+                      {b.is_earned ? 'EARNED' : 'LOCKED'}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text
                   style={[
-                    styles.badgeIconBox,
-                    { backgroundColor: b.is_earned ? theme.secondary : (isDark ? '#2D3449' : '#E2E8F0') }
+                    styles.badgeName,
+                    { color: b.is_earned ? theme.textPrimary : theme.textSecondary },
                   ]}
                 >
-                  <Ionicons
-                    name={b.is_earned ? 'ribbon' : 'lock-closed'}
-                    size={20}
-                    color={b.is_earned ? '#FFFFFF' : theme.textMuted}
-                  />
-                </View>
-                <Text style={[styles.badgeName, { color: b.is_earned ? theme.textPrimary : theme.textMuted }]}>
                   {b.name}
                 </Text>
-                <Text style={[styles.badgeXp, { color: theme.secondary }]}>
+                <Text
+                  style={[
+                    styles.badgeXp,
+                    { color: b.is_earned ? theme.secondary : theme.textMuted },
+                  ]}
+                >
                   +{b.xp_value} XP
                 </Text>
               </View>
@@ -265,7 +358,8 @@ export const ProfileScreen = ({ navigation }) => {
             />
 
             <TactileButton
-              title={upgrading ? 'Upgrading...' : 'Confirm Upgrade 🎓'}
+              title={upgrading ? 'Upgrading...' : 'Confirm Upgrade'}
+              icon={<Ionicons name="school-outline" size={17} color="#FFFFFF" />}
               onPress={handleUpgrade}
               disabled={upgrading}
               style={{ marginTop: 10 }}
@@ -345,13 +439,17 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   idBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 7,
   },
   idBadgeText: {
     fontSize: 9,
     fontWeight: '900',
+    letterSpacing: 0.3,
   },
   identifierText: {
     fontSize: 12,
@@ -363,7 +461,27 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#00000010',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 10,
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+  },
+  statPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  statPillText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
   infoCol: {
     flex: 1,
@@ -441,36 +559,68 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
+  badgeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  badgeCountPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  badgeCountText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
   badgeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'space-between',
     gap: 10,
   },
   badgeTile: {
     width: '48%',
-    padding: 12,
-    borderRadius: 14,
+    padding: 13,
+    borderRadius: 15,
     borderWidth: 1.5,
+  },
+  badgeTileTop: {
+    flexDirection: 'row',
     alignItems: 'center',
-    textAlign: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
   },
   badgeIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+  },
+  badgeStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  badgeStatusText: {
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
   badgeName: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
-    textAlign: 'center',
+    lineHeight: 16,
   },
   badgeXp: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
-    marginTop: 2,
+    marginTop: 4,
   },
   modalOverlay: {
     flex: 1,

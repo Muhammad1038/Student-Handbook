@@ -19,7 +19,7 @@ export const TactileButton = ({
   let textColor = '#FFFFFF';
 
   if (variant === 'secondary') {
-    bgColor = theme.secondary;
+    bgColor = isDark ? theme.secondaryContainer : theme.secondary;
     lipColor = theme.shadowLipSecondary;
     textColor = '#FFFFFF';
   } else if (variant === 'ghost') {

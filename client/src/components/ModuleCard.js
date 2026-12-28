@@ -19,42 +19,46 @@ export const ModuleCard = ({
   let statusBadge = null;
 
   if (isCompleted) {
-    borderColor = isDark ? '#006A4E' : '#83D7B4';
-    bgColor = isDark ? '#064E3B20' : '#DCFCE740';
+    borderColor = isDark ? '#059669' : '#83D7B4';
+    bgColor = isDark ? '#064E3B35' : '#DCFCE740';
     statusBadge = (
       <View style={[styles.badge, { backgroundColor: isDark ? '#064E3B' : '#DCFCE7' }]}>
-        <Text style={[styles.badgeText, { color: isDark ? '#83D7B4' : '#15803D' }]}>
-          ✓ COMPLETED ({module.highest_score}%)
+        <Ionicons name="checkmark-circle" size={12} color={isDark ? '#6EE7B7' : '#15803D'} />
+        <Text style={[styles.badgeText, { color: isDark ? '#6EE7B7' : '#15803D' }]}>
+          COMPLETED ({module.highest_score}%)
         </Text>
       </View>
     );
   } else if (requiresMatric) {
     borderColor = theme.secondary;
-    bgColor = isDark ? '#43210020' : '#FEF3C740';
+    bgColor = isDark ? '#451A0340' : '#FEF3C740';
     statusBadge = (
-      <View style={[styles.badge, { backgroundColor: isDark ? '#6E3900' : '#FEF3C7' }]}>
-        <Text style={[styles.badgeText, { color: isDark ? '#FFB77D' : '#904D00' }]}>
-          ⚠️ MATRIC NUMBER REQUIRED
+      <View style={[styles.badge, { backgroundColor: isDark ? '#78350F' : '#FEF3C7' }]}>
+        <Ionicons name="alert-circle" size={12} color={isDark ? '#FDE68A' : '#904D00'} />
+        <Text style={[styles.badgeText, { color: isDark ? '#FDE68A' : '#904D00' }]}>
+          MATRIC REQUIRED
         </Text>
       </View>
     );
   } else if (isUnlocked) {
     borderColor = theme.primaryContainer;
-    bgColor = isDark ? '#171F33' : '#FFFFFF';
+    bgColor = isDark ? '#151E32' : '#FFFFFF';
     statusBadge = (
-      <View style={[styles.badge, { backgroundColor: isDark ? '#006A4E' : '#E2E7FF' }]}>
-        <Text style={[styles.badgeText, { color: isDark ? '#92E7C3' : '#00503A' }]}>
-          ▶ ACTIVE QUEST
+      <View style={[styles.badge, { backgroundColor: isDark ? '#065F46' : '#E6F4EA' }]}>
+        <Ionicons name="play-circle" size={12} color={isDark ? '#A7F3D0' : '#00503A'} />
+        <Text style={[styles.badgeText, { color: isDark ? '#A7F3D0' : '#00503A' }]}>
+          ACTIVE
         </Text>
       </View>
     );
   } else {
     borderColor = theme.cardBorder;
-    bgColor = isDark ? '#0E1626' : '#F1F5F9';
+    bgColor = isDark ? '#11192C' : '#F1F5F9';
     statusBadge = (
-      <View style={[styles.badge, { backgroundColor: isDark ? '#222A3D' : '#E2E8F0' }]}>
+      <View style={[styles.badge, { backgroundColor: isDark ? '#1E293B' : '#E2E8F0' }]}>
+        <Ionicons name="lock-closed" size={11} color={theme.textMuted} />
         <Text style={[styles.badgeText, { color: theme.textMuted }]}>
-          🔒 LOCKED
+          LOCKED
         </Text>
       </View>
     );
@@ -76,8 +80,8 @@ export const ModuleCard = ({
         {
           backgroundColor: bgColor,
           borderColor: borderColor,
-          borderWidth: isUnlocked || requiresMatric ? 2 : 1,
-          opacity: !isUnlocked && !requiresMatric ? 0.65 : 1,
+          borderWidth: isUnlocked || requiresMatric ? 1.8 : 1,
+          opacity: !isUnlocked && !requiresMatric ? 0.78 : 1,
           transform: [{ scale: pressed && (isUnlocked || requiresMatric) ? 0.98 : 1 }],
         },
       ]}
@@ -99,7 +103,7 @@ export const ModuleCard = ({
         {module.description}
       </Text>
 
-      <View style={styles.footerRow}>
+      <View style={[styles.footerRow, { borderTopColor: theme.cardBorder }]}>
         <View style={styles.metaItem}>
           <Ionicons name="time-outline" size={13} color={theme.textMuted} />
           <Text style={[styles.metaText, { color: theme.textMuted }]}>
@@ -108,14 +112,20 @@ export const ModuleCard = ({
         </View>
 
         {requiresMatric && (
-          <Text style={[styles.actionPrompt, { color: theme.secondary }]}>
-            Tap to link school number →
-          </Text>
+          <View style={styles.actionRow}>
+            <Text style={[styles.actionPrompt, { color: theme.secondary }]}>
+              Link school number
+            </Text>
+            <Ionicons name="arrow-forward" size={13} color={theme.secondary} />
+          </View>
         )}
         {!requiresMatric && isUnlocked && !isCompleted && (
-          <Text style={[styles.actionPrompt, { color: theme.primary }]}>
-            Start reading →
-          </Text>
+          <View style={styles.actionRow}>
+            <Text style={[styles.actionPrompt, { color: theme.primary }]}>
+              Start reading
+            </Text>
+            <Ionicons name="arrow-forward" size={13} color={theme.primary} />
+          </View>
         )}
       </View>
     </Pressable>
@@ -151,8 +161,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
   },
   badgeText: {
@@ -177,7 +190,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#00000010',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   metaItem: {
     flexDirection: 'row',
